@@ -1,0 +1,38 @@
+{
+  "name": "controle-financeiro",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "npm run services:up && npm run services:wait && npm run migrations:up && next dev",
+    "build": "next build",
+    "start": "npm run migrations:up && next start",
+    "services:up": "docker compose --env-file .env.development up -d database",
+    "services:stop": "docker compose --env-file .env.development stop",
+    "services:down": "docker compose --env-file .env.development down",
+    "services:wait": "node infra/scripts/wait-for-postgres.js",
+    "migrations:create": "node-pg-migrate -m infra/migrations create",
+    "migrations:up": "node infra/scripts/migrate.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "next": "^16.5.1",
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.2"
+  }
+}

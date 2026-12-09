@@ -1,0 +1,48 @@
+import crypto from "node:crypto";
+import database from "@/infra/database.js";
+
+export const SESSION_COOKIE = "cf_session";
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 dias
+
+async function create(userId) {
+  const token = crypto.randomBytes(48).toString("hex");
+  const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
+
+  await database.query(
+    "INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)",
+    [token, userId, expiresAt],
+  );
+  return { token, expiresAt };
+}
+
+async function findUserByToken(token) {
+  if (!token) return null;
+
+  const result = await database.query(
+    `SELECT u.id, u.name, u.email, u.monthly_income_cents, u.created_at, u.updated_at
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+      WHERE s.token = $1 AND s.expires_at > now()`,
+    [token],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function remove(token) {
+  if (!token) return;
+  await database.query("DELETE FROM sessions WHERE token = $1", [token]);
+}
+
+export function cookieOptions(expiresAt) {
+  return {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    expires: expiresAt,
+  };
+}
+
+const session = { create, findUserByToken, remove };
+
+export default session;

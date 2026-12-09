@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+npm-debug.log
+# Não copiar variáveis de ambiente para a imagem
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*:Zone.Identifier
