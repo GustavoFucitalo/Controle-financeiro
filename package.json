@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "npm run services:up && npm run services:wait && npm run migrations:up && next dev",
-    "build": "next build",
+    "build": "node infra/scripts/migrate.js && next build",
     "start": "npm run migrations:up && next start",
     "services:up": "docker compose --env-file .env.development up -d database",
     "services:stop": "docker compose --env-file .env.development stop",

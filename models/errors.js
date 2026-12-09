@@ -27,11 +27,14 @@ export class ValidationError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message = "Você precisa estar autenticado.") {
+  constructor(
+    message = "Você precisa estar autenticado.",
+    action = "Faça login para continuar.",
+  ) {
     super(message, {
       statusCode: 401,
       name: "UnauthorizedError",
-      action: "Faça login para continuar.",
+      action,
     });
   }
 }
@@ -47,11 +50,24 @@ export class NotFoundError extends AppError {
 }
 
 export class ConflictError extends AppError {
-  constructor(message) {
+  constructor(message, action = "Use outro valor e tente novamente.") {
     super(message, {
       statusCode: 409,
       name: "ConflictError",
-      action: "Use outro valor e tente novamente.",
+      action,
+    });
+  }
+}
+
+export class ServiceUnavailableError extends AppError {
+  constructor(
+    message = "O serviço está temporariamente indisponível.",
+    action = "Isso não é um problema com os seus dados. Tente novamente em alguns minutos.",
+  ) {
+    super(message, {
+      statusCode: 503,
+      name: "ServiceUnavailableError",
+      action,
     });
   }
 }

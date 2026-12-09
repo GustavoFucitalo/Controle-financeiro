@@ -26,7 +26,10 @@ export async function verifyCredentials(email, password) {
   const valid = await comparePassword(String(password ?? ""), hash);
 
   if (!found || !valid) {
-    throw new UnauthorizedError("E-mail ou senha incorretos.");
+    throw new UnauthorizedError(
+      "E-mail ou senha incorretos.",
+      "Confira se digitou o e-mail certo e se o Caps Lock está desligado.",
+    );
   }
 
   const { password_hash: _ignored, ...publicUser } = found;

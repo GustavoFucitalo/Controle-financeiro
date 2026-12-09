@@ -12,17 +12,44 @@ function validateInput({ name, email, password }) {
     .toLowerCase();
   const rawPassword = String(password ?? "");
 
-  if (cleanName.length < 2 || cleanName.length > 80) {
-    throw new ValidationError("O nome precisa ter entre 2 e 80 caracteres.");
+  if (cleanName.length < 2) {
+    throw new ValidationError(
+      "Informe seu nome.",
+      "Ele precisa ter pelo menos 2 letras.",
+    );
+  }
+  if (cleanName.length > 80) {
+    throw new ValidationError(
+      "O nome está longo demais.",
+      `Use no máximo 80 caracteres (você digitou ${cleanName.length}).`,
+    );
+  }
+  if (!cleanEmail) {
+    throw new ValidationError(
+      "Informe seu e-mail.",
+      "Ele será usado para entrar na sua conta.",
+    );
   }
   if (
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) ||
     cleanEmail.length > 254
   ) {
-    throw new ValidationError("Informe um e-mail válido.");
+    throw new ValidationError(
+      "O e-mail informado não é válido.",
+      "Confira se ele está no formato nome@exemplo.com, sem espaços.",
+    );
   }
-  if (rawPassword.length < 8 || rawPassword.length > 72) {
-    throw new ValidationError("A senha precisa ter entre 8 e 72 caracteres.");
+  if (rawPassword.length < 8) {
+    throw new ValidationError(
+      "A senha está curta demais.",
+      `Use pelo menos 8 caracteres (você digitou ${rawPassword.length}).`,
+    );
+  }
+  if (rawPassword.length > 72) {
+    throw new ValidationError(
+      "A senha está longa demais.",
+      `Use no máximo 72 caracteres (você digitou ${rawPassword.length}).`,
+    );
   }
 
   return { name: cleanName, email: cleanEmail, password: rawPassword };
@@ -36,7 +63,10 @@ async function create(input) {
     [email],
   );
   if (existing.rowCount > 0) {
-    throw new ConflictError("Este e-mail já está cadastrado.");
+    throw new ConflictError(
+      "Este e-mail já está cadastrado.",
+      "Se a conta é sua, use a opção Entrar. Se não, cadastre outro e-mail.",
+    );
   }
 
   const passwordHash = await hashPassword(password);
