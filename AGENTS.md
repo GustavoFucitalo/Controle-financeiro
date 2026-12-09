@@ -15,3 +15,39 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# Controle Financeiro
+
+App web de controle financeiro pessoal, distribuído como PWA (instalável no Windows 10/11).
+
+## Tecnologias
+
+- Node.js 26 com ESM (`"type": "module"`)
+- Next.js 16 (App Router) + React 19
+- PostgreSQL via Docker (`compose.yaml`), acesso com `pg`
+- Migrations com `node-pg-migrate`
+- ESLint 9 (flat config) + Prettier 3
+
+## Estrutura
+
+- `app/` — páginas e rotas de API (REST versionada em `app/api/v1/`)
+- `models/` — regras de negócio
+- `components/` — componentes React
+- `lib/` — utilitários do front
+- `infra/` — conexão com o banco, migrations e scripts de infraestrutura
+- `public/` — arquivos estáticos e do PWA (manifest, service worker, ícones)
+
+## Comandos
+
+- `npm run dev` — sobe o Postgres no Docker, espera ficar pronto, aplica as migrations e inicia o Next em http://localhost:3000
+- `npm run build` — aplica as migrations e faz o build do Next
+- `npm run services:stop` / `services:down` — para / remove os containers
+- `npm run migrations:create <nome>` — cria uma nova migration em `infra/migrations`
+- `npm run migrations:up` — aplica as migrations
+- `npm run lint` / `lint:fix` — ESLint
+- `npm run format` / `format:check` — Prettier
+
+## Ambiente
+
+- Copie `.env.example` para `.env.development` e defina a senha local do banco
+- Requer Docker rodando para o banco em desenvolvimento
