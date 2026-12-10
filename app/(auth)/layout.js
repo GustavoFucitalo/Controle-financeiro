@@ -1,7 +1,4 @@
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/models/authentication.js";
-
-export default async function AuthLayout({ children }) {
-  if (await getCurrentUser()) redirect("/painel");
+// Estático: o redirecionamento de quem já está logado é feito em proxy.js.
+export default function AuthLayout({ children }) {
   return <main className="auth-page">{children}</main>;
 }

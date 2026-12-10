@@ -14,7 +14,8 @@ export const metadata = { title: "Painel" };
 
 export default async function PainelPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  // O parâmetro faz o proxy apagar o cookie inválido (evita loop /login ↔ /painel).
+  if (!user) redirect("/login?sessao=expirada");
 
   const [expenses, rates] = await Promise.all([
     expense.listByUser(user.id),
