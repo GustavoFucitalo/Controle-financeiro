@@ -1,10 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/models/authentication.js";
 
-export default async function Home() {
-  if (await getCurrentUser()) redirect("/painel");
-
+// Estática: o redirecionamento de quem já está logado é feito em proxy.js.
+export default function Home() {
   return (
     <main className="landing">
       <div className="landing-inner">
