@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
+import BudgetSplit from "@/components/BudgetSplit.js";
 import ExpenseForm from "@/components/ExpenseForm.js";
 import ExpenseList from "@/components/ExpenseList.js";
 import IncomeForm from "@/components/IncomeForm.js";
 import LogoutButton from "@/components/LogoutButton.js";
-import { analyzeFinances, TARGETS } from "@/models/analysis.js";
+import { analyzeFinances } from "@/models/analysis.js";
 import { getCurrentUser } from "@/models/authentication.js";
+import { budgetFromUser, formatBudget } from "@/models/budget.js";
 import expense from "@/models/expense.js";
 import { buildInvestmentPlan } from "@/models/investments.js";
 import { getMarketRates } from "@/models/market.js";
@@ -21,9 +23,11 @@ export default async function PainelPage() {
     expense.listByUser(user.id),
     getMarketRates(),
   ]);
+  const targets = budgetFromUser(user);
   const analysis = analyzeFinances({
     incomeCents: user.monthly_income_cents,
     expenses,
+    targets,
   });
   const plan = buildInvestmentPlan({ analysis, rates });
   const firstName = user.name.split(" ")[0];
@@ -41,6 +45,7 @@ export default async function PainelPage() {
       <main className="dashboard">
         {/* Resumo */}
         <section className="summary">
+          <BudgetSplit budget={targets} incomeCents={analysis.incomeCents} />
           <SummaryCard
             label="Renda mensal"
             value={formatBRL(analysis.incomeCents)}
@@ -94,26 +99,27 @@ export default async function PainelPage() {
           ) : (
             <>
               <p className="muted">
-                Referência 50/30/20: até 50% da renda em necessidades, até 30%
-                em desejos e pelo menos 20% guardados ou investidos.
+                Referência {formatBudget(targets)}: até {targets.necessidade}%
+                da renda em necessidades, até {targets.desejo}% em desejos e
+                pelo menos {targets.poupanca}% guardados ou investidos.
               </p>
               <div className="bars">
                 <Bar
                   label="Necessidades"
                   percent={analysis.percents.necessidade}
-                  target={TARGETS.necessidade}
+                  target={targets.necessidade}
                   max
                 />
                 <Bar
                   label="Desejos / estilo de vida"
                   percent={analysis.percents.desejo}
-                  target={TARGETS.desejo}
+                  target={targets.desejo}
                   max
                 />
                 <Bar
                   label="Sobra para guardar/investir"
                   percent={analysis.percents.poupanca}
-                  target={TARGETS.poupanca}
+                  target={targets.poupanca}
                 />
               </div>
 

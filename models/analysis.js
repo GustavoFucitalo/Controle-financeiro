@@ -1,12 +1,18 @@
+import { formatBudget, SUGGESTED_BUDGET } from "./budget.js";
 import { CATEGORIES } from "./categories.js";
-
-/** Regra 50/30/20: até 50% necessidades, até 30% desejos, pelo menos 20% guardado/investido. */
-export const TARGETS = { necessidade: 50, desejo: 30, poupanca: 20 };
 const EMERGENCY_MONTHS = 6;
 
 const pct = (part, whole) => (whole > 0 ? (part / whole) * 100 : 0);
 
-export function analyzeFinances({ incomeCents, expenses }) {
+/**
+ * `targets`: divisão da renda escolhida pelo usuário (até X% necessidades,
+ * até Y% desejos, pelo menos Z% guardado/investido). Padrão: 50/30/20.
+ */
+export function analyzeFinances({
+  incomeCents,
+  expenses,
+  targets = SUGGESTED_BUDGET,
+}) {
   const total = expenses.reduce((sum, e) => sum + e.amount_cents, 0);
   const necessidades = expenses
     .filter((e) => e.kind === "necessidade")
@@ -39,7 +45,7 @@ export function analyzeFinances({ incomeCents, expenses }) {
     comprometido: pct(total, incomeCents),
   };
 
-  const status = getStatus({ incomeCents, balance, percents });
+  const status = getStatus({ incomeCents, balance, percents, targets });
   const suggestions = buildSuggestions({
     incomeCents,
     balance,
@@ -47,6 +53,7 @@ export function analyzeFinances({ incomeCents, expenses }) {
     byCategory,
     percents,
     expenses,
+    targets,
   });
 
   const emergencyTargetCents = (necessidades || total) * EMERGENCY_MONTHS;
@@ -57,6 +64,7 @@ export function analyzeFinances({ incomeCents, expenses }) {
 
   return {
     incomeCents,
+    targets,
     totalCents: total,
     necessidadesCents: necessidades,
     desejosCents: desejos,
@@ -77,7 +85,7 @@ export function analyzeFinances({ incomeCents, expenses }) {
   };
 }
 
-function getStatus({ incomeCents, balance, percents }) {
+function getStatus({ incomeCents, balance, percents, targets }) {
   if (incomeCents <= 0) {
     return {
       level: "sem_renda",
@@ -94,7 +102,8 @@ function getStatus({ incomeCents, balance, percents }) {
         "Neste momento os gastos estão maiores que a renda. Isso acontece com muita gente e não quer dizer que você fez tudo errado. O mais importante agora é evitar que a diferença vire dívida, um passo de cada vez.",
     };
   }
-  if (percents.poupanca < 10) {
+  // Só é "pouca sobra" se a meta do próprio usuário não estiver abaixo disso.
+  if (percents.poupanca < Math.min(10, targets.poupanca)) {
     return {
       level: "atencao",
       label: "Atenção",
@@ -103,15 +112,14 @@ function getStatus({ incomeCents, balance, percents }) {
     };
   }
   if (
-    percents.poupanca < TARGETS.poupanca ||
-    percents.necessidade > TARGETS.necessidade ||
-    percents.desejo > TARGETS.desejo
+    percents.poupanca < targets.poupanca ||
+    percents.necessidade > targets.necessidade ||
+    percents.desejo > targets.desejo
   ) {
     return {
       level: "atencao",
       label: "Quase lá",
-      message:
-        "Seu orçamento fecha no azul, e isso já é uma conquista. Ele ainda não está no equilíbrio 50/30/20, mas encare isso como uma referência, não como uma regra rígida.",
+      message: `Seu orçamento fecha no azul, e isso já é uma conquista. Ele ainda não está no equilíbrio ${formatBudget(targets)} da sua divisão da renda, mas encare isso como uma referência, não como uma regra rígida.`,
     };
   }
   return {
@@ -129,6 +137,7 @@ function buildSuggestions({
   byCategory,
   percents,
   expenses,
+  targets,
 }) {
   if (incomeCents <= 0) return [];
   const suggestions = [];
@@ -146,8 +155,8 @@ function buildSuggestions({
     });
   }
 
-  if (percents.desejo > TARGETS.desejo) {
-    const excess = desejos - Math.round((incomeCents * TARGETS.desejo) / 100);
+  if (percents.desejo > targets.desejo) {
+    const excess = desejos - Math.round((incomeCents * targets.desejo) / 100);
     const top = expenses
       .filter((e) => e.kind === "desejo")
       .sort((a, b) => b.amount_cents - a.amount_cents)
@@ -157,7 +166,7 @@ function buildSuggestions({
     suggestions.push({
       priority: "alta",
       title: `Dá para trazer até ${fmt(excess)} de volta dos gastos de estilo de vida`,
-      detail: `Esses gastos estão em ${percents.desejo.toFixed(0)}% da renda (referência: até ${TARGETS.desejo}%). Os maiores são: ${top}. Você não precisa cortar tudo de uma vez, porque cortes radicais costumam não durar. Escolha um ou dois itens que façam menos falta e reduza aos poucos.`,
+      detail: `Esses gastos estão em ${percents.desejo.toFixed(0)}% da renda (referência: até ${targets.desejo}%). Os maiores são: ${top}. Você não precisa cortar tudo de uma vez, porque cortes radicais costumam não durar. Escolha um ou dois itens que façam menos falta e reduza aos poucos.`,
       impactCents: excess,
     });
   }
@@ -172,10 +181,10 @@ function buildSuggestions({
     });
   }
 
-  if (percents.necessidade > TARGETS.necessidade) {
+  if (percents.necessidade > targets.necessidade) {
     suggestions.push({
       priority: "media",
-      title: `Gastos essenciais acima de ${TARGETS.necessidade}% da renda`,
+      title: `Gastos essenciais acima de ${targets.necessidade}% da renda`,
       detail:
         "Isso é muito comum, principalmente em cidades caras ou quando a renda está apertada, e custos como moradia nem sempre podem mudar rápido. Se não der para reduzir os gastos fixos agora, tudo bem: foque nos variáveis e reavalie os fixos quando surgir uma oportunidade, como uma renovação de contrato ou um aumento de renda.",
       impactCents: 0,

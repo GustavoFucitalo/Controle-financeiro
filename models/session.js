@@ -19,7 +19,9 @@ async function findUserByToken(token) {
   if (!token) return null;
 
   const result = await database.query(
-    `SELECT u.id, u.name, u.email, u.monthly_income_cents, u.created_at, u.updated_at
+    `SELECT u.id, u.name, u.email, u.monthly_income_cents,
+            u.budget_needs_percent, u.budget_wants_percent, u.budget_savings_percent,
+            u.created_at, u.updated_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
       WHERE s.token = $1 AND s.expires_at > now()`,

@@ -3,7 +3,7 @@ import { ConflictError, ValidationError } from "./errors.js";
 import { hashPassword } from "./password.js";
 
 const PUBLIC_FIELDS =
-  "id, name, email, monthly_income_cents, created_at, updated_at";
+  "id, name, email, monthly_income_cents, budget_needs_percent, budget_wants_percent, budget_savings_percent, created_at, updated_at";
 
 function validateInput({ name, email, password }) {
   const cleanName = String(name ?? "").trim();
@@ -97,6 +97,23 @@ async function updateIncome(userId, incomeCents) {
   return result.rows[0];
 }
 
-const user = { create, findByEmailWithPassword, updateIncome, PUBLIC_FIELDS };
+/** `budget` já validado por validateBudget (models/budget.js). */
+async function updateBudget(userId, budget) {
+  const result = await database.query(
+    `UPDATE users
+       SET budget_needs_percent = $2, budget_wants_percent = $3, budget_savings_percent = $4, updated_at = now()
+     WHERE id = $1 RETURNING ${PUBLIC_FIELDS}`,
+    [userId, budget.necessidade, budget.desejo, budget.poupanca],
+  );
+  return result.rows[0];
+}
+
+const user = {
+  create,
+  findByEmailWithPassword,
+  updateIncome,
+  updateBudget,
+  PUBLIC_FIELDS,
+};
 
 export default user;
