@@ -2,7 +2,8 @@ import { formatBudget, SUGGESTED_BUDGET } from "./budget.js";
 import { CATEGORIES } from "./categories.js";
 const EMERGENCY_MONTHS = 6;
 
-const pct = (part, whole) => (whole > 0 ? (part / whole) * 100 : 0);
+// Multiplica antes de dividir: com centavos inteiros, 55% sai 55 e não 55.00000000000001.
+const pct = (part, whole) => (whole > 0 ? (part * 100) / whole : 0);
 
 /**
  * `targets`: divisão da renda escolhida pelo usuário (até X% necessidades,
