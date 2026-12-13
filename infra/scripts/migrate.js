@@ -11,6 +11,15 @@ if (!process.env.DATABASE_URL && existsSync(".env.development")) {
 const databaseUrl =
   process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 
+if (!databaseUrl && process.env.VERCEL_ENV === "preview") {
+  // Previews (um por PR) não têm banco configurado. Não usamos o banco de
+  // produção neles: as migrations do PR seriam aplicadas antes do merge.
+  console.warn(
+    "⚠️ Preview da Vercel sem DATABASE_URL: migrations ignoradas. O build continua, mas as páginas que usam o banco não funcionam neste preview.",
+  );
+  process.exit(0);
+}
+
 if (!databaseUrl) {
   console.error(
     "❌ DATABASE_URL não definida. Configure-a nas variáveis de ambiente (na Vercel: Settings → Environment Variables).",
