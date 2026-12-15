@@ -4,13 +4,16 @@ import ExpenseForm from "@/components/ExpenseForm.js";
 import ExpenseList from "@/components/ExpenseList.js";
 import IncomeForm from "@/components/IncomeForm.js";
 import LogoutButton from "@/components/LogoutButton.js";
+import SpendingTrend from "@/components/SpendingTrend.js";
 import { analyzeFinances } from "@/models/analysis.js";
 import { getCurrentUser } from "@/models/authentication.js";
 import { budgetFromUser, formatBudget } from "@/models/budget.js";
 import expense from "@/models/expense.js";
 import { buildInvestmentPlan } from "@/models/investments.js";
 import { getMarketRates } from "@/models/market.js";
+import { toLocalISODate } from "@/models/dates.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
+import { buildSpendingTrends } from "@/models/trend.js";
 
 export const metadata = { title: "Painel" };
 
@@ -19,8 +22,9 @@ export default async function PainelPage() {
   // O parâmetro faz o proxy apagar o cookie inválido (evita loop /login ↔ /painel).
   if (!user) redirect("/login?sessao=expirada");
 
-  const [expenses, rates] = await Promise.all([
+  const [expenses, history, rates] = await Promise.all([
     expense.listByUser(user.id),
+    expense.listHistoryByUser(user.id),
     getMarketRates(),
   ]);
   const targets = budgetFromUser(user);
@@ -30,6 +34,8 @@ export default async function PainelPage() {
     targets,
   });
   const plan = buildInvestmentPlan({ analysis, rates });
+  const trends = buildSpendingTrends(history);
+  const today = toLocalISODate();
   const firstName = user.name.split(" ")[0];
 
   return (
@@ -59,6 +65,17 @@ export default async function PainelPage() {
             value={formatBRL(analysis.balanceCents)}
             tone={analysis.balanceCents < 0 ? "negative" : "positive"}
           />
+          {/* Renda: entre a divisão da renda e a saúde financeira */}
+          <section className="card income-card">
+            <h2>1. Seu salário</h2>
+            <IncomeForm
+              initialValue={
+                user.monthly_income_cents
+                  ? centsToInput(user.monthly_income_cents)
+                  : ""
+              }
+            />
+          </section>
           <div className={`card status ${analysis.status.level}`}>
             <span className="label">Saúde financeira</span>
             <strong className="status-label">{analysis.status.label}</strong>
@@ -66,17 +83,8 @@ export default async function PainelPage() {
           </div>
         </section>
 
-        {/* Renda */}
-        <section className="card">
-          <h2>1. Seu salário</h2>
-          <IncomeForm
-            initialValue={
-              user.monthly_income_cents
-                ? centsToInput(user.monthly_income_cents)
-                : ""
-            }
-          />
-        </section>
+        {/* Evolução dos gastos (largura total) */}
+        <SpendingTrend trends={trends} />
 
         {/* Gastos */}
         <section className="card">
@@ -87,8 +95,8 @@ export default async function PainelPage() {
               {formatBRL(analysis.totalCents)}
             </span>
           </div>
-          <ExpenseForm />
-          <ExpenseList expenses={expenses} />
+          <ExpenseForm today={today} />
+          <ExpenseList expenses={expenses} today={today} />
         </section>
 
         {/* Diagnóstico */}
@@ -124,31 +132,34 @@ export default async function PainelPage() {
               </div>
 
               {analysis.byCategory.length > 0 && (
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Categoria</th>
-                      <th>Valor</th>
-                      <th>% da renda</th>
-                      <th>Referência</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {analysis.byCategory.map((c) => (
-                      <tr
-                        key={c.key}
-                        className={c.excessCents > 0 ? "over" : ""}
-                      >
-                        <td>{c.label}</td>
-                        <td>{formatBRL(c.amountCents)}</td>
-                        <td>{c.percent.toFixed(1)}%</td>
-                        <td>
-                          até {c.limitPercent}%{c.excessCents > 0 ? " ⚠" : " ✓"}
-                        </td>
+                <div className="table-scroll">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Categoria</th>
+                        <th>Valor</th>
+                        <th>% da renda</th>
+                        <th>Referência</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {analysis.byCategory.map((c) => (
+                        <tr
+                          key={c.key}
+                          className={c.excessCents > 0 ? "over" : ""}
+                        >
+                          <td>{c.label}</td>
+                          <td>{formatBRL(c.amountCents)}</td>
+                          <td>{c.percent.toFixed(1)}%</td>
+                          <td>
+                            até {c.limitPercent}%
+                            {c.excessCents > 0 ? " ⚠" : " ✓"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
 
               <h3>O que você pode fazer</h3>
@@ -251,28 +262,30 @@ export default async function PainelPage() {
                 Simulação: investindo {formatBRL(plan.monthlyCents)} por mês
                 durante 12 meses
               </h3>
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Aplicação</th>
-                    <th>Total investido</th>
-                    <th>Valor líquido*</th>
-                    <th>Rendimento líquido</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {plan.simulations.map((s) => (
-                    <tr key={s.key}>
-                      <td>{s.name}</td>
-                      <td>{formatBRL(s.investedCents)}</td>
-                      <td>{formatBRL(s.netCents)}</td>
-                      <td className="positive">
-                        + {formatBRL(s.netGainCents)}
-                      </td>
+              <div className="table-scroll">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Aplicação</th>
+                      <th>Total investido</th>
+                      <th>Valor líquido*</th>
+                      <th>Rendimento líquido</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {plan.simulations.map((s) => (
+                      <tr key={s.key}>
+                        <td>{s.name}</td>
+                        <td>{formatBRL(s.investedCents)}</td>
+                        <td>{formatBRL(s.netCents)}</td>
+                        <td className="positive">
+                          + {formatBRL(s.netGainCents)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <p className="muted small">
                 * Estimativa com as taxas atuais mantidas constantes, já
                 descontado o IR regressivo (exceto LCI/LCA e poupança, isentas).
