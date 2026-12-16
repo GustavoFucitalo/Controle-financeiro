@@ -1,14 +1,18 @@
 /**
- * Evolução dos gastos mensais ao longo do tempo.
+ * Evolução dos gastos ao longo do tempo.
  *
- * Os gastos são recorrentes (valor por mês). Cada ponto do gráfico mostra o
- * total mensal dos gastos que estavam valendo no fim daquele período, a partir
- * do histórico: o gasto conta desde a data dele (`spent_on`) até o dia em que
- * foi excluído (`ended_on`), com o valor que tinha naquela época (`amounts`).
+ * Cada ponto do gráfico mostra o gasto do mês no fim daquele período:
+ * - fixos (`recurrence: "mensal"`): o total mensal dos que estavam valendo,
+ *   a partir do histórico. O gasto conta desde a data dele (`spent_on`) até o
+ *   dia em que foi excluído (`ended_on`), com o valor da época (`amounts`);
+ * - parcelados: contam como os fixos, mas só até o mês da última parcela;
+ * - avulsos: a soma dos que aconteceram naquele mês até aquele dia.
+ * Nos filtros por dia e por semana, os avulsos acumulam e zeram a cada mês.
  *
  * Todas as datas são dias "AAAA-MM-DD" no fuso de Brasília (ver dates.js).
  */
-import { toLocalISODate } from "./dates.js";
+import { monthOf, toLocalISODate } from "./dates.js";
+import { lastInstallmentMonth } from "./installments.js";
 
 export const TREND_RANGES = [
   { key: "semana", label: "Semana", unit: "day", count: 7 },
@@ -77,12 +81,13 @@ function buildBuckets({ unit, count }, today) {
 }
 
 /**
- * Valor mensal de um gasto no dia `day` (0 se ainda não existia ou já tinha
- * sido excluído). `amounts` vem em ordem cronológica.
+ * Valor mensal de um gasto fixo ou parcelado no dia `day` (0 se ainda não
+ * existia, já tinha sido excluído ou as parcelas acabaram). `amounts` vem em ordem cronológica.
  */
 export function amountOn(item, day) {
   if (item.spent_on > day) return 0;
   if (item.ended_on && item.ended_on <= day) return 0;
+  if (item.installments && monthOf(day) > lastInstallmentMonth(item)) return 0;
   const { amounts } = item;
   let amount = amounts[0]?.amount_cents ?? 0;
   for (const a of amounts) {
@@ -92,18 +97,41 @@ export function amountOn(item, day) {
   return Number(amount);
 }
 
-/** Série de um intervalo: o total mensal no fim de cada período. */
+/** Avulso que conta no dia `day`: do mesmo mês e até aquele dia. */
+const oneOffCounts = (item, day) =>
+  item.spent_on <= day && monthOf(item.spent_on) === monthOf(day);
+
+/**
+ * Série de um intervalo: o gasto do mês no fim de cada período.
+ * `changeCents` e `changePercent` são a variação dos fixos e parcelados.
+ */
 export function buildSpendingTrend(history, range, now = new Date()) {
   const today = fromISO(toLocalISODate(now));
-  const points = buildBuckets(range, today).map((bucket) => ({
-    label: bucket.label,
-    title: bucket.title,
-    cents: history.reduce((sum, item) => sum + amountOn(item, bucket.end), 0),
-  }));
+  const fixed = history.filter((item) => item.recurrence !== "avulso");
+  const oneOff = history.filter((item) => item.recurrence === "avulso");
+
+  const points = buildBuckets(range, today).map((bucket) => {
+    const fixedCents = fixed.reduce(
+      (sum, item) => sum + amountOn(item, bucket.end),
+      0,
+    );
+    const oneOffCents = oneOff
+      .filter((item) => oneOffCounts(item, bucket.end))
+      .reduce((sum, item) => sum + Number(item.amount_cents), 0);
+    return {
+      label: bucket.label,
+      title: bucket.title,
+      fixedCents,
+      oneOffCents,
+      cents: fixedCents + oneOffCents,
+    };
+  });
 
   const startCents = points[0].cents;
   const endCents = points.at(-1).cents;
-  const changeCents = endCents - startCents;
+  // Só fixos e parcelados: os avulsos zeram a cada mês, e a virada pareceria uma queda.
+  const startFixedCents = points[0].fixedCents;
+  const changeCents = points.at(-1).fixedCents - startFixedCents;
 
   return {
     key: range.key,
@@ -112,7 +140,8 @@ export function buildSpendingTrend(history, range, now = new Date()) {
     startCents,
     endCents,
     changeCents,
-    changePercent: startCents > 0 ? (changeCents * 100) / startCents : null,
+    changePercent:
+      startFixedCents > 0 ? (changeCents * 100) / startFixedCents : null,
   };
 }
 

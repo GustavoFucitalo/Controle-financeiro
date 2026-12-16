@@ -9,6 +9,10 @@
   --positive: #15803d;
   --negative: #b91c1c;
   --warning: #b45309;
+  /* Tipos de gasto. Verde, vermelho e laranja já têm outro significado. */
+  --fixed: #1d4ed8;
+  --installment: #7e22ce;
+  --one-off: #be185d;
   --radius: 14px;
   --shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 16px rgb(15 23 42 / 0.04);
   color-scheme: light dark;
@@ -26,6 +30,9 @@
     --positive: #4ade80;
     --negative: #f87171;
     --warning: #fbbf24;
+    --fixed: #93c5fd;
+    --installment: #d8b4fe;
+    --one-off: #f9a8d4;
     --shadow: none;
   }
 }
@@ -56,11 +63,12 @@ h3 {
   line-height: 1.2;
   margin: 0 0 0.75rem;
 }
+/* Início de cada seção do painel. */
 h2 {
-  font-size: 1.2rem;
+  font-size: 1.6rem;
 }
 h3 {
-  font-size: 1rem;
+  font-size: 1.2rem;
   margin-top: 1.5rem;
 }
 p {
@@ -302,6 +310,48 @@ select:focus {
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+/* Previsão do próximo mês: uma linha inteira abaixo do resumo */
+.forecast-card {
+  grid-column: 1 / -1;
+  padding: 1.5rem;
+}
+.forecast-card .section-head {
+  margin-bottom: 1rem;
+}
+.forecast-card h2 {
+  margin: 0;
+}
+.forecast-items {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+/* Cada valor usa a cor do que representa; o total é neutro. */
+.forecast-item {
+  --item-color: var(--recurrence-color, var(--text));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.25rem 1rem;
+  border-radius: 10px;
+  text-align: center;
+  background: color-mix(in srgb, var(--item-color) 10%, transparent);
+}
+.forecast-item.positive {
+  --item-color: var(--positive);
+}
+.forecast-item.negative {
+  --item-color: var(--negative);
+}
+.forecast-item .label {
+  color: var(--text);
+}
+.forecast-item .value {
+  color: var(--item-color);
+  line-height: 1.2;
 }
 .label {
   font-size: 0.8rem;
@@ -613,6 +663,14 @@ select:focus {
 }
 
 @media (max-width: 900px) {
+  /* Dois por linha; se sobrar um, ele ocupa a linha inteira. */
+  .forecast-items {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .forecast-item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .summary {
     grid-template-columns: 1fr 1fr;
   }
@@ -627,11 +685,24 @@ select:focus {
   .expense-form {
     grid-template-columns: 1fr 1fr;
   }
-  .expense-form > :first-child {
+  .expense-form > :first-child,
+  .expense-form > .recurrence-toggle + label {
     grid-column: 1 / -1;
   }
 }
 @media (max-width: 520px) {
+  .forecast-items {
+    gap: 0.75rem;
+  }
+  .forecast-item {
+    padding: 1rem 0.5rem;
+  }
+  .forecast-item .label {
+    font-size: 0.72rem;
+  }
+  .forecast-item .value {
+    font-size: 1.15rem;
+  }
   .summary,
   .expense-form {
     grid-template-columns: 1fr;
@@ -962,4 +1033,86 @@ select:focus {
 }
 .trend-table .table {
   margin-top: 0.5rem;
+}
+
+/* Gastos fixos e avulsos */
+.recurrence-toggle {
+  justify-self: start;
+}
+/* Azul: estável, todo mês. Roxo: tem data para acabar. Rosa: pontual. */
+.recurrence-mensal {
+  --recurrence-color: var(--fixed);
+}
+.recurrence-parcelado {
+  --recurrence-color: var(--installment);
+}
+.recurrence-avulso {
+  --recurrence-color: var(--one-off);
+}
+.recurrence-toggle button.selected {
+  color: var(--recurrence-color);
+}
+.expense-group {
+  margin-top: 1.5rem;
+}
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.9rem;
+  border-left: 5px solid var(--recurrence-color);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--recurrence-color) 10%, transparent);
+}
+.group-head h3 {
+  margin: 0;
+  color: var(--recurrence-color);
+}
+.group-head > :last-child {
+  margin-left: auto;
+  color: var(--text);
+}
+.expense-group .expense-list {
+  margin-top: 0.5rem;
+}
+.month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.month-nav .btn {
+  min-width: 2rem;
+  line-height: 1.2;
+}
+.month-nav .disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.month-name {
+  font-weight: 600;
+  min-width: 9.5rem;
+  text-align: center;
+}
+.trend-split {
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+
+@media (max-width: 520px) {
+  /* No celular o tooltip fica preso dentro do gráfico, sem vazar da tela. */
+  .trend-tooltip,
+  .trend-tooltip.left {
+    left: 0 !important;
+    right: 0;
+    transform: none;
+    white-space: normal;
+  }
+  .month-name {
+    min-width: 0;
+  }
+  /* Eixo X com só 3 datas (início, meio e fim) para não sobrepor. */
+  .trend-x span:not(.first):not(.last):not(:nth-child(3)) {
+    display: none;
+  }
 }

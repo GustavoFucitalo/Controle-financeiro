@@ -37,3 +37,53 @@ export function formatDateBR(iso) {
   const [y, m, d] = String(iso).split("-");
   return `${d}/${m}/${y}`;
 }
+
+const MONTH_NAMES = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
+const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** Mês "AAAA-MM" válido (entre 1900 e 9999). */
+export function isValidMonth(text) {
+  const match = MONTH_RE.exec(String(text));
+  return Boolean(match) && Number(match[1]) >= 1900;
+}
+
+/** Mês "AAAA-MM" de um dia "AAAA-MM-DD". */
+export const monthOf = (isoDate) => String(isoDate).slice(0, 7);
+
+/** Soma `delta` meses a "AAAA-MM". */
+export function shiftMonth(month, delta) {
+  const [y, m] = month.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return date.toISOString().slice(0, 7);
+}
+
+/** Primeiro dia do mês e primeiro dia do mês seguinte ("AAAA-MM-DD"). */
+export function monthBounds(month) {
+  return { start: `${month}-01`, next: `${shiftMonth(month, 1)}-01` };
+}
+
+/** Último dia do mês: "2026-02" → "2026-02-28". */
+export function lastDayOfMonth(month) {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}
+
+/** "2026-12" → "dezembro de 2026". */
+export function formatMonthBR(month) {
+  const [y, m] = month.split("-").map(Number);
+  return `${MONTH_NAMES[m - 1]} de ${y}`;
+}

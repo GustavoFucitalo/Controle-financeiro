@@ -3,20 +3,52 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api.js";
-import { CATEGORIES, KINDS } from "@/models/categories.js";
+import { CATEGORIES, KINDS, RECURRENCES } from "@/models/categories.js";
+import { formatMonthBR, monthOf } from "@/models/dates.js";
+import {
+  lastInstallmentMonth,
+  MAX_INSTALLMENTS,
+  maxSpentOn,
+  MIN_INSTALLMENTS,
+} from "@/models/installments.js";
+
+/** Textos do formulário para cada recorrência. */
+const FIELD_TEXTS = {
+  mensal: {
+    placeholder: "Ex.: Aluguel, internet, academia...",
+    amount: "Valor mensal (R$)",
+    date: "Começou em",
+  },
+  parcelado: {
+    placeholder: "Ex.: Perfume, celular, empréstimo...",
+    amount: "Valor da parcela (R$)",
+    date: "Data da 1ª parcela",
+  },
+  avulso: {
+    placeholder: "Ex.: Farmácia, presente, conserto...",
+    amount: "Valor (R$)",
+    date: "Data do gasto",
+  },
+};
 
 const EMPTY = {
+  recurrence: "avulso",
   description: "",
   amount: "",
+  installments: "",
   category: "alimentacao",
   kind: "necessidade",
 };
 
-/** `today`: data de hoje (AAAA-MM-DD, fuso de Brasília), vinda do servidor. */
-export default function ExpenseForm({ today }) {
+/**
+ * `today`: data de hoje (AAAA-MM-DD, fuso de Brasília), vinda do servidor.
+ * `shownMonth`: mês (AAAA-MM) dos avulsos que a lista está mostrando.
+ */
+export default function ExpenseForm({ today, shownMonth }) {
   const router = useRouter();
   const [form, setForm] = useState({ ...EMPTY, spent_on: today });
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
 
   function update(field, value) {
@@ -24,6 +56,10 @@ export default function ExpenseForm({ today }) {
       const next = { ...prev, [field]: value };
       // Ao trocar de categoria, sugere o tipo mais comum para ela.
       if (field === "category") next.kind = CATEGORIES[value].kind;
+      // Só o parcelado aceita data futura: ao sair dele, volta para hoje.
+      if (next.spent_on > maxSpentOn(next.recurrence, today)) {
+        next.spent_on = today;
+      }
       return next;
     });
   }
@@ -31,12 +67,30 @@ export default function ExpenseForm({ today }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    setNotice("");
     setPending(true);
     try {
       await apiRequest("/api/v1/expenses", { method: "POST", body: form });
-      // Mantém data, categoria e tipo para cadastrar vários gastos parecidos.
+      // Avulso de outro mês não aparece na lista que está na tela: avisa onde ele foi parar.
+      const month = monthOf(form.spent_on);
+      if (form.recurrence === "avulso" && month !== shownMonth) {
+        setNotice(`Gasto adicionado nos avulsos de ${formatMonthBR(month)}.`);
+      }
+      if (form.recurrence === "parcelado") {
+        const lastMonth = lastInstallmentMonth({
+          spent_on: form.spent_on,
+          installments: Number(form.installments),
+        });
+        if (lastMonth < monthOf(today)) {
+          setNotice(
+            `As parcelas terminaram em ${formatMonthBR(lastMonth)}: o gasto aparece só na evolução mensal.`,
+          );
+        }
+      }
+      // Mantém recorrência, data, categoria e tipo para cadastrar vários gastos parecidos.
       setForm({
         ...EMPTY,
+        recurrence: form.recurrence,
         category: form.category,
         kind: form.kind,
         spent_on: form.spent_on,
@@ -49,12 +103,32 @@ export default function ExpenseForm({ today }) {
     }
   }
 
+  const texts = FIELD_TEXTS[form.recurrence];
+
   return (
     <form className="expense-form" onSubmit={handleSubmit}>
-      <label className="span-2">
+      <div
+        className="segmented span-all recurrence-toggle"
+        role="radiogroup"
+        aria-label="Recorrência do gasto"
+      >
+        {Object.entries(RECURRENCES).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={form.recurrence === key}
+            className={`recurrence-${key} ${form.recurrence === key ? "selected" : ""}`}
+            onClick={() => update("recurrence", key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <label>
         Descrição
         <input
-          placeholder="Ex.: Aluguel, mercado, academia..."
+          placeholder={texts.placeholder}
           value={form.description}
           onChange={(e) => update("description", e.target.value)}
           maxLength={120}
@@ -62,7 +136,7 @@ export default function ExpenseForm({ today }) {
         />
       </label>
       <label>
-        Valor mensal (R$)
+        {texts.amount}
         <input
           inputMode="decimal"
           placeholder="0,00"
@@ -71,12 +145,26 @@ export default function ExpenseForm({ today }) {
           required
         />
       </label>
+      {form.recurrence === "parcelado" && (
+        <label>
+          Parcelas
+          <input
+            type="number"
+            min={MIN_INSTALLMENTS}
+            max={MAX_INSTALLMENTS}
+            placeholder="Ex.: 5"
+            value={form.installments}
+            onChange={(e) => update("installments", e.target.value)}
+            required
+          />
+        </label>
+      )}
       <label>
-        Data do gasto
+        {texts.date}
         <input
           type="date"
           value={form.spent_on}
-          max={today}
+          max={maxSpentOn(form.recurrence, today)}
           onChange={(e) => update("spent_on", e.target.value)}
           required
         />
@@ -113,6 +201,11 @@ export default function ExpenseForm({ today }) {
       {error && (
         <p className="error span-all" role="alert">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p className="success span-all" role="status">
+          {notice}
         </p>
       )}
     </form>

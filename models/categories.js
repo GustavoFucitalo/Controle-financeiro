@@ -119,3 +119,13 @@ export const KINDS = {
   necessidade: "Necessidade",
   desejo: "Desejo / estilo de vida",
 };
+
+/**
+ * Fixo: se repete todo mês. Parcelado: se repete por um número certo de meses.
+ * Avulso: acontece uma vez, no dia informado.
+ */
+export const RECURRENCES = {
+  mensal: "Fixo (todo mês)",
+  parcelado: "Parcelado (5x, 12x...)",
+  avulso: "Avulso (uma vez)",
+};
