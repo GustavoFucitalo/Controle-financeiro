@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
+import attemptLimit from "./attempt-limit.js";
 import { UnauthorizedError } from "./errors.js";
-import loginLimit from "./login-limit.js";
 import { comparePassword, DUMMY_HASH } from "./password.js";
 import session, { SESSION_COOKIE } from "./session.js";
 import user from "./user.js";
@@ -20,7 +20,7 @@ export async function requireUser() {
 
 /** `ip`: de onde vem a tentativa, para limitar quem tenta adivinhar senhas. */
 export async function verifyCredentials(email, password, { ip }) {
-  const attempt = await loginLimit.register({
+  const attempt = await attemptLimit.registerPassword({
     email: String(email ?? "")
       .trim()
       .toLowerCase(),
@@ -39,7 +39,24 @@ export async function verifyCredentials(email, password, { ip }) {
     );
   }
 
-  await loginLimit.clear(attempt);
+  await attemptLimit.clearPassword(attempt);
   const { password_hash: _ignored, ...publicUser } = found;
   return publicUser;
+}
+
+/**
+ * Apaga a conta e todos os dados dela. Pede a senha de novo: uma sessão aberta
+ * em outro aparelho não basta.
+ */
+export async function deleteAccount(current, password, { ip }) {
+  try {
+    await verifyCredentials(current.email, password, { ip });
+  } catch (error) {
+    if (!(error instanceof UnauthorizedError)) throw error;
+    throw new UnauthorizedError(
+      "Senha incorreta.",
+      "Sua conta não foi apagada. Confira a senha e tente de novo.",
+    );
+  }
+  await user.remove(current.id);
 }

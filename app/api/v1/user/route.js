@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/models/authentication.js";
+import { deleteAccount, requireUser } from "@/models/authentication.js";
 import { validateBudget } from "@/models/budget.js";
-import { readJson, withErrorHandler } from "@/models/controller.js";
+import { clientIp, readJson, withErrorHandler } from "@/models/controller.js";
 import { ValidationError } from "@/models/errors.js";
 import { parseToCents } from "@/models/money.js";
+import { cookieOptions, SESSION_COOKIE } from "@/models/session.js";
 import user from "@/models/user.js";
 
 export const GET = withErrorHandler(async () => {
@@ -34,4 +35,15 @@ export const PATCH = withErrorHandler(async (request) => {
   if (hasIncome) updated = await user.updateIncome(current.id, cents);
   if (hasBudget) updated = await user.updateBudget(current.id, budget);
   return NextResponse.json(updated);
+});
+
+/** Apaga a conta e todos os dados. Exige a senha no corpo da requisição. */
+export const DELETE = withErrorHandler(async (request) => {
+  const current = await requireUser();
+  const { password } = await readJson(request);
+  await deleteAccount(current, password, { ip: clientIp(request) });
+
+  const response = new NextResponse(null, { status: 204 });
+  response.cookies.set(SESSION_COOKIE, "", cookieOptions(new Date(0)));
+  return response;
 });

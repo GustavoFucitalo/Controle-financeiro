@@ -1,7 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import database from "@/infra/database.js";
-import { verifyCredentials } from "./authentication.js";
-import { LOGIN_LIMITS } from "./login-limit.js";
+import attemptLimit, {
+  PASSWORD_LIMITS,
+  SIGNUP_LIMIT,
+} from "./attempt-limit.js";
+import { deleteAccount, verifyCredentials } from "./authentication.js";
+import expense from "./expense.js";
 import session from "./session.js";
 import user from "./user.js";
 
@@ -37,7 +41,7 @@ async function fail(times, options) {
 
 describe("limite de tentativas de login", () => {
   it("bloqueia depois do limite, mesmo com a senha certa", async () => {
-    const names = await fail(LOGIN_LIMITS.pair);
+    const names = await fail(PASSWORD_LIMITS.pair);
     expect(new Set(names)).toEqual(new Set(["UnauthorizedError"]));
     await expect(login()).rejects.toMatchObject({
       name: "TooManyRequestsError",
@@ -46,13 +50,13 @@ describe("limite de tentativas de login", () => {
   });
 
   it("não é contornado mudando maiúsculas e espaços do e-mail", async () => {
-    await fail(LOGIN_LIMITS.pair);
+    await fail(PASSWORD_LIMITS.pair);
     const email = ` ${account.email.toUpperCase()} `;
     expect(await fail(1, { email })).toEqual(["TooManyRequestsError"]);
   });
 
   it("não bloqueia o dono da conta em outra rede", async () => {
-    await fail(LOGIN_LIMITS.pair + 1);
+    await fail(PASSWORD_LIMITS.pair + 1);
     expect(await login(PASSWORD, { ip: "198.51.100.1" })).toMatchObject({
       id: account.id,
     });
@@ -60,30 +64,31 @@ describe("limite de tentativas de login", () => {
 
   it("segura tentativas simultâneas", async () => {
     const results = await Promise.all(
-      Array.from({ length: LOGIN_LIMITS.pair * 3 }, () =>
+      Array.from({ length: PASSWORD_LIMITS.pair * 3 }, () =>
         login("senha-errada").catch((e) => e.name),
       ),
     );
     const checked = results.filter((name) => name === "UnauthorizedError");
-    expect(checked.length).toBeLessThanOrEqual(LOGIN_LIMITS.pair);
+    expect(checked.length).toBeLessThanOrEqual(PASSWORD_LIMITS.pair);
   });
 
   it.each([
     ["trocando de e-mail", "ip", (i) => ({ email: `vitima${i}@example.com` })],
     ["trocando de IP", "email", (i) => ({ ip: `198.51.100.${i}` })],
   ])("segura quem tenta %s", async (_, limit, optionsFor) => {
-    for (let i = 0; i < LOGIN_LIMITS[limit]; i++) await fail(1, optionsFor(i));
+    for (let i = 0; i < PASSWORD_LIMITS[limit]; i++)
+      await fail(1, optionsFor(i));
     expect(await fail(1, optionsFor(200))).toEqual(["TooManyRequestsError"]);
   });
 
   it("zera ao acertar a senha", async () => {
-    await fail(LOGIN_LIMITS.pair - 1);
+    await fail(PASSWORD_LIMITS.pair - 1);
     await login();
     expect(await fail(1)).toEqual(["UnauthorizedError"]);
   });
 
   it("libera depois de 15 minutos e apaga os registros antigos", async () => {
-    await fail(LOGIN_LIMITS.pair);
+    await fail(PASSWORD_LIMITS.pair);
     await database.query(
       "UPDATE login_attempts SET created_at = now() - interval '16 minutes'",
     );
@@ -113,6 +118,108 @@ describe("login", () => {
 
   it("não devolve o hash da senha", async () => {
     expect(await login()).not.toHaveProperty("password_hash");
+  });
+});
+
+describe("limite de cadastro", () => {
+  const signup = (ip = IP) =>
+    attemptLimit.registerSignup({ ip }).then(
+      () => "aceito",
+      (e) => e.name,
+    );
+
+  it("bloqueia o IP depois do limite, sem afetar os outros", async () => {
+    for (let i = 0; i < SIGNUP_LIMIT; i++)
+      expect(await signup()).toBe("aceito");
+    expect(await signup()).toBe("TooManyRequestsError");
+    expect(await signup("198.51.100.1")).toBe("aceito");
+  });
+
+  it("não atrapalha o login", async () => {
+    for (let i = 0; i <= SIGNUP_LIMIT; i++) await signup();
+    expect(await login()).toMatchObject({ id: account.id });
+  });
+});
+
+describe("deleteAccount", () => {
+  const rowsOf = async (userId) => {
+    const { rows } = await database.query(
+      `SELECT (SELECT count(*) FROM users WHERE id = $1) AS users,
+              (SELECT count(*) FROM sessions WHERE user_id = $1) AS sessions,
+              (SELECT count(*) FROM expenses WHERE user_id = $1) AS expenses`,
+      [userId],
+    );
+    return rows[0];
+  };
+  const countAmounts = async () =>
+    (await database.query("SELECT count(*) AS total FROM expense_amounts"))
+      .rows[0].total;
+
+  /** Conta com uma sessão, um gasto ativo e um excluído (que fica no banco). */
+  async function fill(userId) {
+    const input = {
+      amount: "10",
+      category: "outros",
+      recurrence: "mensal",
+      spent_on: "2026-01-10",
+    };
+    await expense.create(userId, { ...input, description: "Ativo" });
+    const { id } = await expense.create(userId, {
+      ...input,
+      description: "Excluído",
+    });
+    await expense.remove(userId, id);
+    return session.create(userId);
+  }
+
+  it("apaga tudo da conta, e só dela", async () => {
+    const other = await user.create({
+      name: "Outra pessoa",
+      email: `outra${count}@example.com`,
+      password: PASSWORD,
+    });
+    await fill(other.id);
+    const amountsBefore = await countAmounts();
+    const { token } = await fill(account.id);
+
+    await deleteAccount(account, PASSWORD, { ip: IP });
+
+    expect(await rowsOf(account.id)).toEqual({
+      users: 0,
+      sessions: 0,
+      expenses: 0,
+    });
+    expect(await countAmounts()).toBe(amountsBefore);
+    expect(await session.findUserByToken(token)).toBeNull();
+    expect(await rowsOf(other.id)).toEqual({
+      users: 1,
+      sessions: 1,
+      expenses: 2,
+    });
+  });
+
+  it.each([
+    ["errada", "senha-errada"],
+    ["vazia", ""],
+    ["ausente", undefined],
+  ])("não apaga nada com a senha %s", async (_, password) => {
+    await fill(account.id);
+    await expect(
+      deleteAccount(account, password, { ip: IP }),
+    ).rejects.toMatchObject({ statusCode: 401, message: "Senha incorreta." });
+    expect(await rowsOf(account.id)).toEqual({
+      users: 1,
+      sessions: 1,
+      expenses: 2,
+    });
+  });
+
+  it("também limita as tentativas de adivinhar a senha", async () => {
+    await fail(PASSWORD_LIMITS.pair);
+    await expect(
+      deleteAccount(account, PASSWORD, { ip: IP }),
+    ).rejects.toMatchObject({ name: "TooManyRequestsError" });
+    expect((await rowsOf(account.id)).users).toBe(1);
   });
 });
 

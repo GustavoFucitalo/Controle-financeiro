@@ -108,11 +108,17 @@ async function updateBudget(userId, budget) {
   return result.rows[0];
 }
 
+/** Gastos, histórico e sessões vão junto (ON DELETE CASCADE). */
+async function remove(userId) {
+  await database.query("DELETE FROM users WHERE id = $1", [userId]);
+}
+
 const user = {
   create,
   findByEmailWithPassword,
   updateIncome,
   updateBudget,
+  remove,
   PUBLIC_FIELDS,
 };
 
