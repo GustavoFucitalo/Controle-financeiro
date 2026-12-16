@@ -18,17 +18,18 @@ describe("forecastMonth", () => {
     ).toEqual({
       fixedCents: 440_00,
       installmentCents: 190_05,
+      oneOffCents: 0,
       totalCents: 630_05,
       balanceCents: 669_95,
     });
   });
 
-  it("ignora os avulsos", () => {
+  it("soma os avulsos que já estão na fatura", () => {
     const forecast = forecastMonth({
       incomeCents: 1000_00,
       expenses: [expense("mensal", 100_00), expense("avulso", 50_00)],
     });
-    expect(forecast.totalCents).toBe(100_00);
+    expect(forecast).toMatchObject({ oneOffCents: 50_00, totalCents: 150_00 });
   });
 
   it("mostra sobra negativa quando o comprometido passa da renda", () => {

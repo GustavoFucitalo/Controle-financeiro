@@ -17,7 +17,11 @@ import {
 import { parseToCents } from "./money.js";
 
 const FIELDS = `id, description, amount_cents, category, kind, recurrence, installments,
-  to_char(spent_on, 'YYYY-MM-DD') AS spent_on, created_at, updated_at`;
+  to_char(spent_on, 'YYYY-MM-DD') AS spent_on,
+  to_char(billed_on, 'YYYY-MM-DD') AS billed_on, created_at, updated_at`;
+
+/** Dia em que o avulso conta: o vencimento da fatura ou o dia do gasto. */
+const ONE_OFF_DAY = "COALESCE(expenses.billed_on, expenses.spent_on)";
 
 function validateSpentOn(value, { recurrence, today }) {
   if (!isValidISODate(value)) {
@@ -44,7 +48,10 @@ function validate(input, { current, today = toLocalISODate() } = {}) {
   const data = {};
 
   if (!partial || input.description !== undefined) {
-    const description = String(input.description ?? "").trim();
+    // Caracteres de controle não aparecem na tela, e o banco recusa alguns.
+    const description = String(input.description ?? "")
+      .replace(/\p{Cc}+/gu, " ")
+      .trim();
     if (description.length < 1 || description.length > 120) {
       throw new ValidationError(
         "A descrição precisa ter entre 1 e 120 caracteres.",
@@ -88,6 +95,8 @@ function validate(input, { current, today = toLocalISODate() } = {}) {
       recurrence === "parcelado"
         ? validateInstallments(input.installments)
         : null;
+    // Só o avulso tem fatura: ao mudar de recorrência, o vencimento é limpo.
+    if (recurrence !== "avulso") data.billed_on = null;
   } else if (input.installments !== undefined) {
     throw new ValidationError(
       "Para mudar o número de parcelas, envie também a recorrência 'parcelado'.",
@@ -124,7 +133,7 @@ async function listByUser(userId, { month = monthOf(toLocalISODate()) } = {}) {
     `SELECT ${FIELDS} FROM expenses
       WHERE user_id = $1 AND deleted_at IS NULL
         AND (recurrence = 'mensal'
-             OR (recurrence = 'avulso' AND spent_on >= $2 AND spent_on < $3)
+             OR (recurrence = 'avulso' AND ${ONE_OFF_DAY} >= $2 AND ${ONE_OFF_DAY} < $3)
              OR (recurrence = 'parcelado' AND spent_on < $3
                  AND date_trunc('month', spent_on::timestamp)
                      + make_interval(months => installments) > $2))
@@ -144,6 +153,17 @@ async function listUpcomingByUser(userId) {
         AND recurrence = 'parcelado' AND spent_on >= $2
       ORDER BY expenses.spent_on, amount_cents DESC, created_at DESC`,
     [userId, next],
+  );
+  return result.rows;
+}
+
+/** Todos os gastos ativos, do mais recente ao mais antigo. */
+async function listActiveByUser(userId) {
+  const result = await database.query(
+    `SELECT ${FIELDS}, import_key FROM expenses
+      WHERE user_id = $1 AND deleted_at IS NULL
+      ORDER BY created_at DESC, id`,
+    [userId],
   );
   return result.rows;
 }
@@ -169,6 +189,7 @@ async function listHistoryByUser(userId) {
             e.installments,
             e.amount_cents,
             to_char(e.spent_on, 'YYYY-MM-DD') AS spent_on,
+            to_char(e.billed_on, 'YYYY-MM-DD') AS billed_on,
             to_char((e.deleted_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS ended_on,
             COALESCE(
               (SELECT json_agg(
@@ -214,6 +235,39 @@ async function create(userId, input) {
     ],
   );
   return result.rows[0];
+}
+
+/**
+ * Cria vários gastos de uma fatura, todos ou nenhum. `billed_on` e `import_key`
+ * vêm do importador, não da API de gastos. Os que já foram importados são
+ * ignorados. Devolve quantos foram criados.
+ */
+async function createMany(userId, inputs) {
+  const rows = inputs.map((input) => ({
+    ...validate(input),
+    billed_on: input.billed_on ?? null,
+    import_key: input.import_key,
+  }));
+  const result = await database.query(
+    `WITH created AS (
+       INSERT INTO expenses (user_id, description, amount_cents, category, kind, spent_on, recurrence, installments, billed_on, import_key)
+       SELECT $1, description, amount_cents, category, kind, spent_on, recurrence, installments, billed_on, import_key
+         FROM jsonb_to_recordset($2::jsonb) AS item(
+              description text, amount_cents bigint, category text, kind text,
+              spent_on date, recurrence text, installments smallint,
+              billed_on date, import_key text)
+       ON CONFLICT (user_id, import_key)
+         WHERE import_key IS NOT NULL AND deleted_at IS NULL
+         DO NOTHING
+       RETURNING id, amount_cents, spent_on, recurrence
+     ), history AS (
+       INSERT INTO expense_amounts (expense_id, amount_cents, effective_on)
+       SELECT id, amount_cents, spent_on FROM created WHERE recurrence <> 'avulso'
+     )
+     SELECT count(*) AS total FROM created`,
+    [userId, JSON.stringify(rows)],
+  );
+  return result.rows[0].total;
 }
 
 async function update(userId, id, input) {
@@ -290,8 +344,10 @@ export function assertUuid(id) {
 const expense = {
   listByUser,
   listUpcomingByUser,
+  listActiveByUser,
   listHistoryByUser,
   create,
+  createMany,
   update,
   remove,
 };

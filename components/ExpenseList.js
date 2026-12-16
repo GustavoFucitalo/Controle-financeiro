@@ -30,7 +30,12 @@ export default function ExpenseList({ expenses, today, emptyText }) {
 
 /** Quando o gasto acontece: dia, início ou em que parcela está. */
 function scheduleText(expense, today) {
-  if (expense.recurrence === "avulso") return formatDateBR(expense.spent_on);
+  if (expense.recurrence === "avulso") {
+    const day = formatDateBR(expense.spent_on);
+    return expense.billed_on
+      ? `${day} · fatura de ${formatDateBR(expense.billed_on)}`
+      : day;
+  }
   if (expense.recurrence === "parcelado") {
     const number = installmentNumber(expense, monthOf(today));
     const current =
