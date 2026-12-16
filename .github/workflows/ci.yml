@@ -45,10 +45,11 @@ jobs:
   vitest:
     name: Vitest
     runs-on: ubuntu-latest
-    # Banco dos testes de integração (mesma versão do compose.yaml).
+    # Banco dos testes de integração (mesma versão do compose.yaml). Vem do
+    # espelho oficial na AWS: o Docker Hub limita downloads sem login.
     services:
       postgres:
-        image: postgres:19-alpine
+        image: public.ecr.aws/docker/library/postgres:19-alpine
         env:
           POSTGRES_USER: local_user
           POSTGRES_PASSWORD: local_password
