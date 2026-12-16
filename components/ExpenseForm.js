@@ -12,9 +12,10 @@ const EMPTY = {
   kind: "necessidade",
 };
 
-export default function ExpenseForm() {
+/** `today`: data de hoje (AAAA-MM-DD, fuso de Brasília), vinda do servidor. */
+export default function ExpenseForm({ today }) {
   const router = useRouter();
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState({ ...EMPTY, spent_on: today });
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -33,7 +34,13 @@ export default function ExpenseForm() {
     setPending(true);
     try {
       await apiRequest("/api/v1/expenses", { method: "POST", body: form });
-      setForm({ ...EMPTY, category: form.category, kind: form.kind });
+      // Mantém data, categoria e tipo para cadastrar vários gastos parecidos.
+      setForm({
+        ...EMPTY,
+        category: form.category,
+        kind: form.kind,
+        spent_on: form.spent_on,
+      });
       router.refresh();
     } catch (err) {
       setError(err.message);
@@ -61,6 +68,16 @@ export default function ExpenseForm() {
           placeholder="0,00"
           value={form.amount}
           onChange={(e) => update("amount", e.target.value)}
+          required
+        />
+      </label>
+      <label>
+        Data do gasto
+        <input
+          type="date"
+          value={form.spent_on}
+          max={today}
+          onChange={(e) => update("spent_on", e.target.value)}
           required
         />
       </label>

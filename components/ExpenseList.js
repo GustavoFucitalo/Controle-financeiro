@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api.js";
 import { CATEGORIES, KINDS } from "@/models/categories.js";
+import { formatDateBR } from "@/models/dates.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
 
-export default function ExpenseList({ expenses }) {
+export default function ExpenseList({ expenses, today }) {
   if (expenses.length === 0) {
     return (
       <p className="muted empty">
@@ -18,13 +19,13 @@ export default function ExpenseList({ expenses }) {
   return (
     <ul className="expense-list">
       {expenses.map((e) => (
-        <ExpenseItem key={e.id} expense={e} />
+        <ExpenseItem key={e.id} expense={e} today={today} />
       ))}
     </ul>
   );
 }
 
-function ExpenseItem({ expense }) {
+function ExpenseItem({ expense, today }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(null);
@@ -37,6 +38,7 @@ function ExpenseItem({ expense }) {
       amount: centsToInput(expense.amount_cents),
       category: expense.category,
       kind: expense.kind,
+      spent_on: expense.spent_on,
     });
     setError("");
     setEditing(true);
@@ -67,7 +69,10 @@ function ExpenseItem({ expense }) {
   };
 
   const remove = () => {
-    if (!confirm(`Excluir "${expense.description}"?`)) return;
+    const ok = confirm(
+      `Excluir "${expense.description}"?\n\nEle sai da lista e do diagnóstico, mas continua na evolução mensal até hoje.`,
+    );
+    if (!ok) return;
     run(() =>
       apiRequest(`/api/v1/expenses/${expense.id}`, { method: "DELETE" }),
     );
@@ -88,6 +93,14 @@ function ExpenseItem({ expense }) {
             inputMode="decimal"
             value={form.amount}
             onChange={(e) => setForm({ ...form, amount: e.target.value })}
+            required
+          />
+          <input
+            aria-label="Data do gasto"
+            type="date"
+            value={form.spent_on}
+            max={today}
+            onChange={(e) => setForm({ ...form, spent_on: e.target.value })}
             required
           />
           <select
@@ -139,6 +152,9 @@ function ExpenseItem({ expense }) {
             {CATEGORIES[expense.category]?.label ?? expense.category}
           </span>
           <span className={`tag ${expense.kind}`}>{KINDS[expense.kind]}</span>
+        </span>
+        <span className="muted small expense-date">
+          Desde {formatDateBR(expense.spent_on)}
         </span>
       </div>
       <div className="expense-right">

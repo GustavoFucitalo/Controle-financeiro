@@ -275,12 +275,28 @@ select:focus {
 
 .summary {
   display: grid;
-  /* Divisão da renda à esquerda (2 linhas); resumo em cima e saúde embaixo. */
+  /* Divisão da renda à esquerda (2 linhas); resumo em cima; embaixo o
+     salário no meio e a saúde financeira compacta à direita. */
   grid-template-columns: minmax(250px, 1.15fr) repeat(3, 1fr);
   gap: 1rem;
 }
+.summary .income-card {
+  grid-column: 2 / span 2;
+}
 .summary .status {
-  grid-column: 2 / -1;
+  grid-column: 4;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.summary .status .status-label {
+  font-size: 1.15rem;
+}
+.summary .status p {
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.45;
 }
 .summary-card {
   display: flex;
@@ -346,8 +362,8 @@ select:focus {
 .expense-form {
   display: grid;
   grid-template-columns:
-    minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr)
-    auto;
+    minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(0, 1.15fr) minmax(0, 1.2fr)
+    minmax(0, 1.1fr) auto;
   gap: 0.75rem;
   align-items: end;
 }
@@ -452,6 +468,23 @@ select:focus {
   bottom: -2px;
   width: 2px;
   background: var(--text);
+}
+
+/* Tabelas largas rolam dentro do card, sem empurrar a página no celular. */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-scroll .table th,
+.table-scroll .table td {
+  white-space: nowrap;
+}
+.table-scroll .table td:first-child {
+  white-space: normal;
+  min-width: 8rem;
+}
+.expense-date {
+  display: block;
 }
 
 .table {
@@ -584,6 +617,7 @@ select:focus {
     grid-template-columns: 1fr 1fr;
   }
   .summary .status,
+  .summary .income-card,
   .budget-split {
     grid-column: 1 / -1;
   }
@@ -604,6 +638,24 @@ select:focus {
   }
   .table {
     font-size: 0.82rem;
+  }
+  .topbar {
+    padding: 0.75rem 1rem;
+  }
+  .dashboard {
+    padding: 1rem 0.75rem 4rem;
+    gap: 1rem;
+  }
+  .card {
+    padding: 1rem;
+  }
+  .expense-right {
+    width: 100%;
+  }
+  .amount {
+    min-width: 0;
+    text-align: left;
+    margin-right: auto;
   }
 }
 
@@ -717,4 +769,197 @@ select:focus {
   width: 4.5rem;
   text-align: right;
   padding: 0.35rem 0.5rem;
+}
+
+/* Salário no resumo: formulário em linha, centralizado no card */
+.income-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.income-card .grow {
+  min-width: 180px;
+}
+
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.trend h2 {
+  margin-bottom: 0.15rem;
+}
+.trend-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  gap: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.segmented button {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  padding: 0.3rem 0.65rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.segmented button:hover {
+  color: var(--text);
+}
+.segmented button.selected {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.12);
+}
+.segmented button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.trend-stats {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  flex-wrap: wrap;
+}
+.trend-total {
+  font-size: 1.5rem;
+}
+.trend-change {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.trend-empty {
+  padding: 2.5rem 0;
+  text-align: center;
+}
+
+.trend-chart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 170px auto;
+  column-gap: 0.5rem;
+}
+.trend-y {
+  position: relative;
+  min-width: 3.2rem;
+}
+.trend-y span,
+.trend-x span {
+  position: absolute;
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trend-y span {
+  right: 0;
+  transform: translateY(-50%);
+}
+.trend-x {
+  grid-column: 2;
+  position: relative;
+  height: 1.4rem;
+}
+.trend-x span {
+  top: 0.3rem;
+  transform: translateX(-50%);
+}
+.trend-x span.first {
+  transform: none;
+}
+.trend-x span.last {
+  transform: translateX(-100%);
+}
+
+.trend-plot {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-radius: 4px;
+}
+.trend-plot:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+.trend-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.trend-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.trend-area {
+  fill: var(--primary);
+  opacity: 0.1;
+}
+.trend-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.trend-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--surface);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.trend-crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--muted);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.trend-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(12px);
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(15 23 42 / 0.12);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+.trend-tooltip.left {
+  transform: translateX(calc(-100% - 12px));
+}
+.trend-table summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.trend-table .table {
+  margin-top: 0.5rem;
 }
