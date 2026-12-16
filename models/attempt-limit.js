@@ -13,8 +13,8 @@ const WINDOW_MINUTES = 15;
 export const PASSWORD_LIMITS = { pair: 10, email: 100, ip: 100 };
 
 /**
- * Tentativas de cadastro por IP em 15 minutos. O cadastro avisa quando o e-mail
- * já tem conta, e o limite impede testar uma lista deles.
+ * Tentativas de cadastro ou troca de e-mail por IP em 15 minutos. As duas avisam
+ * quando o e-mail já tem conta, e o limite impede testar uma lista deles.
  */
 export const SIGNUP_LIMIT = 10;
 
@@ -86,7 +86,7 @@ async function clearPassword({ email, ip, ids }) {
 async function registerSignup({ ip }) {
   await register(
     [{ name: `signup|${ip}`, limit: SIGNUP_LIMIT }],
-    "Muitas tentativas de cadastro em pouco tempo.",
+    "Muitas tentativas com e-mails em pouco tempo.",
   );
 }
 

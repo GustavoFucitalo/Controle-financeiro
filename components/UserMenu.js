@@ -41,7 +41,10 @@ export default function UserMenu({ name }) {
 
   return (
     <div className="user-menu" ref={menuRef}>
-      <span className="muted user-name">Olá, {name}</span>
+      <span className="muted user-name">
+        <span className="greeting">Olá, </span>
+        {name}
+      </span>
       <button
         ref={buttonRef}
         type="button"

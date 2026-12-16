@@ -57,6 +57,7 @@ export default function PrivacidadePage() {
           Em <Link href="/conta">Minha conta</Link> você pode:
         </p>
         <ul>
+          <li>corrigir seu nome e e-mail;</li>
           <li>baixar os seus gastos em um arquivo;</li>
           <li>trocar a senha e desconectar os outros aparelhos;</li>
           <li>

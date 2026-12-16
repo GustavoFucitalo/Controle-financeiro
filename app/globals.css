@@ -265,6 +265,7 @@ select:focus {
 /* Dashboard */
 .topbar {
   display: flex;
+  gap: 1rem;
   justify-content: space-between;
   align-items: center;
   padding: 0.85rem 1.5rem;
@@ -328,19 +329,6 @@ select:focus {
 }
 
 /* Minha conta */
-.account-data {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.5rem 1.5rem;
-  margin: 0;
-}
-.account-data dt {
-  color: var(--muted);
-}
-.account-data dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 .dashboard.privacy {
   max-width: 46rem;
 }
@@ -1293,6 +1281,14 @@ select:focus {
     right: 0;
     transform: none;
     white-space: normal;
+  }
+  /* O título fica em uma linha; sem o "Olá", sobra espaço para o nome. */
+  .topbar .logo {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .greeting {
+    display: none;
   }
   /* Os cinco períodos do gráfico em uma linha, se a tela permitir. */
   .trend .segmented {

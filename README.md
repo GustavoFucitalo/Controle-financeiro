@@ -90,6 +90,7 @@ public/              manifest, service worker e ícones do PWA
 | POST / DELETE  | `/api/v1/sessions`           | Login / logout                              |
 | GET / PATCH    | `/api/v1/user`               | Dados do usuário / atualizar salário        |
 | DELETE         | `/api/v1/user`               | Apagar a conta e os dados (pede a senha)    |
+| PATCH          | `/api/v1/user/profile`       | Alterar nome e e-mail (e-mail pede a senha) |
 | PATCH          | `/api/v1/user/password`      | Trocar a senha e encerrar as outras sessões |
 | GET            | `/api/v1/user/export`        | Baixar os gastos em CSV                     |
 | GET / POST     | `/api/v1/expenses`           | Listar / criar gasto                        |

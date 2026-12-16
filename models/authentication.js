@@ -57,6 +57,27 @@ async function confirmPassword(current, password, { ip, action }) {
   }
 }
 
+/**
+ * Altera nome e e-mail. O e-mail é o que dá acesso à conta, então trocá-lo
+ * exige a senha e conta no limite de cadastro: a resposta também revela se um
+ * endereço já tem conta.
+ */
+export async function updateProfile(
+  current,
+  { name = current.name, email = current.email, password },
+  { ip },
+) {
+  const profile = user.validateProfile({ name, email });
+  if (profile.email !== current.email) {
+    await confirmPassword(current, password, {
+      ip,
+      action: "Seus dados não foram alterados. Confira a senha.",
+    });
+    await attemptLimit.registerSignup({ ip });
+  }
+  return user.updateProfile(current.id, profile);
+}
+
 /** Apaga a conta e todos os dados dela. */
 export async function deleteAccount(current, password, { ip }) {
   await confirmPassword(current, password, {

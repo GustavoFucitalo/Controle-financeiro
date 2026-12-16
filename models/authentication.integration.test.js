@@ -7,6 +7,7 @@ import attemptLimit, {
 import {
   changePassword,
   deleteAccount,
+  updateProfile,
   verifyCredentials,
 } from "./authentication.js";
 import expense from "./expense.js";
@@ -224,6 +225,73 @@ describe("deleteAccount", () => {
       deleteAccount(account, PASSWORD, { ip: IP }),
     ).rejects.toMatchObject({ name: "TooManyRequestsError" });
     expect((await rowsOf(account.id)).users).toBe(1);
+  });
+});
+
+describe("updateProfile", () => {
+  const update = (input) => updateProfile(account, input, { ip: IP });
+  const stored = () => user.findByEmailWithPassword(account.email);
+
+  it("altera só o nome sem pedir a senha", async () => {
+    expect(await update({ name: "  Nome Novo " })).toMatchObject({
+      id: account.id,
+      name: "Nome Novo",
+      email: account.email,
+    });
+  });
+
+  it("não pede a senha se o e-mail só mudou em maiúsculas ou espaços", async () => {
+    const email = ` ${account.email.toUpperCase()} `;
+    expect(await update({ email })).toMatchObject({ email: account.email });
+  });
+
+  it("troca o e-mail com a senha, e o login passa a ser por ele", async () => {
+    const email = `novo${count}@example.com`;
+    const updated = await update({
+      email: ` ${email.toUpperCase()}`,
+      password: PASSWORD,
+    });
+    expect(updated).toMatchObject({ name: "Teste", email });
+    expect(updated).not.toHaveProperty("password_hash");
+    expect(await login(PASSWORD, { email })).toMatchObject({ id: account.id });
+    await expect(login()).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  it.each([
+    ["sem senha", { password: undefined }, 401],
+    ["com a senha errada", { password: "senha-errada" }, 401],
+    ["com e-mail inválido", { email: "invalido" }, 400],
+    ["com nome curto", { name: "A" }, 400],
+  ])("não muda nada %s", async (_, input, statusCode) => {
+    const change = {
+      name: "Outro",
+      email: `recusado${count}@example.com`,
+      password: PASSWORD,
+      ...input,
+    };
+    await expect(update(change)).rejects.toMatchObject({ statusCode });
+    expect(await stored()).toMatchObject({ name: "Teste" });
+  });
+
+  it("recusa o e-mail de outra conta e não muda nada", async () => {
+    const email = `ocupado${count}@example.com`;
+    await user.create({ name: "Outra pessoa", email, password: PASSWORD });
+    await expect(
+      update({ name: "Outro", email, password: PASSWORD }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(await stored()).toMatchObject({ name: "Teste" });
+  });
+
+  it("limita a busca por e-mails cadastrados", async () => {
+    for (let i = 0; i < SIGNUP_LIMIT; i++) {
+      await attemptLimit.registerSignup({ ip: IP });
+    }
+    await expect(
+      update({ email: `limite${count}@example.com`, password: PASSWORD }),
+    ).rejects.toMatchObject({ statusCode: 429 });
+    expect(await update({ name: "Só o nome" })).toMatchObject({
+      name: "Só o nome",
+    });
   });
 });
 
