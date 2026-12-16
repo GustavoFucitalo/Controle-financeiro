@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import BudgetSplit from "@/components/BudgetSplit.js";
 import ExpenseForm from "@/components/ExpenseForm.js";
+import ExpenseGroup from "@/components/ExpenseGroup.js";
 import ExpenseList from "@/components/ExpenseList.js";
 import IncomeForm from "@/components/IncomeForm.js";
+import Investments, { InvestmentsLoading } from "@/components/Investments.js";
+import MobileDisclosure from "@/components/MobileDisclosure.js";
 import StatementImport from "@/components/StatementImport.js";
 import SpendingTrend from "@/components/SpendingTrend.js";
 import Topbar from "@/components/Topbar.js";
@@ -12,8 +16,6 @@ import { getCurrentUser } from "@/models/authentication.js";
 import { budgetFromUser, formatBudget } from "@/models/budget.js";
 import expense from "@/models/expense.js";
 import { forecastMonth } from "@/models/forecast.js";
-import { buildInvestmentPlan } from "@/models/investments.js";
-import { getMarketRates } from "@/models/market.js";
 import {
   formatMonthBR,
   isValidMonth,
@@ -40,7 +42,7 @@ export default async function PainelPage({ searchParams }) {
   const { mes } = await searchParams;
   const shownMonth = isValidMonth(mes) && mes <= nextMonth ? mes : currentMonth;
 
-  const [expenses, shownExpenses, nextMonthExpenses, upcoming, history, rates] =
+  const [expenses, shownExpenses, nextMonthExpenses, upcoming, history] =
     await Promise.all([
       expense.listByUser(user.id, { month: currentMonth }),
       shownMonth === currentMonth
@@ -49,7 +51,6 @@ export default async function PainelPage({ searchParams }) {
       expense.listByUser(user.id, { month: nextMonth }),
       expense.listUpcomingByUser(user.id),
       expense.listHistoryByUser(user.id),
-      getMarketRates(),
     ]);
   const fixedExpenses = expenses.filter((e) => e.recurrence === "mensal");
   const installmentExpenses = expenses.filter(
@@ -68,7 +69,6 @@ export default async function PainelPage({ searchParams }) {
     incomeCents: user.monthly_income_cents,
     expenses: nextMonthExpenses,
   });
-  const plan = buildInvestmentPlan({ analysis, rates });
   const trends = buildSpendingTrends(history);
   const monthHref = (month) =>
     month === currentMonth ? "/painel" : `/painel?mes=${month}`;
@@ -130,38 +130,35 @@ export default async function PainelPage({ searchParams }) {
           <ExpenseForm today={today} shownMonth={shownMonth} />
           <StatementImport />
 
-          <div className="expense-group recurrence-mensal">
-            <div className="group-head">
-              <h3>Fixos (todo mês)</h3>
-              <span className="muted small">
-                {countLabel(fixedExpenses.length)} ·{" "}
-                {formatBRL(sumCents(fixedExpenses))}/mês
-              </span>
-            </div>
+          <ExpenseGroup
+            recurrence="mensal"
+            title="Fixos (todo mês)"
+            summary={`${countLabel(fixedExpenses.length)} · ${formatBRL(sumCents(fixedExpenses))}/mês`}
+          >
             <ExpenseList
               expenses={fixedExpenses}
               today={today}
               emptyText="Nenhum gasto fixo ainda. Cadastre aluguel, contas e assinaturas como “Fixo (todo mês)”."
             />
-          </div>
+          </ExpenseGroup>
 
-          <div className="expense-group recurrence-parcelado">
-            <div className="group-head">
-              <h3>Parcelados</h3>
-              <span className="muted small">
-                {installmentSummary(installmentExpenses, upcoming)}
-              </span>
-            </div>
+          <ExpenseGroup
+            recurrence="parcelado"
+            title="Parcelados"
+            summary={installmentSummary(installmentExpenses, upcoming)}
+          >
             <ExpenseList
               expenses={[...installmentExpenses, ...upcoming]}
               today={today}
               emptyText="Nenhuma parcela neste mês. Cadastre compras parceladas e dívidas como “Parcelado”."
             />
-          </div>
+          </ExpenseGroup>
 
-          <div className="expense-group recurrence-avulso">
-            <div className="group-head">
-              <h3>Avulsos</h3>
+          <ExpenseGroup
+            recurrence="avulso"
+            title="Avulsos"
+            summary={`${countLabel(oneOffExpenses.length)} · ${formatBRL(sumCents(oneOffExpenses))}`}
+            controls={
               <nav className="month-nav" aria-label="Mês dos gastos avulsos">
                 <Link
                   className="btn ghost small"
@@ -187,17 +184,14 @@ export default async function PainelPage({ searchParams }) {
                   </span>
                 )}
               </nav>
-              <span className="muted small">
-                {countLabel(oneOffExpenses.length)} ·{" "}
-                {formatBRL(sumCents(oneOffExpenses))}
-              </span>
-            </div>
+            }
+          >
             <ExpenseList
               expenses={oneOffExpenses}
               today={today}
               emptyText={`Nenhum gasto avulso em ${formatMonthBR(shownMonth)}.`}
             />
-          </div>
+          </ExpenseGroup>
         </section>
 
         {/* Diagnóstico */}
@@ -289,118 +283,12 @@ export default async function PainelPage({ searchParams }) {
         <section className="card">
           <h2>4. Guardar e investir com segurança</h2>
 
-          <div className="rates">
-            {["selic", "cdi", "ipca12m", "poupanca"].map((key) =>
-              rates[key]?.value != null ? (
-                <div key={key} className="rate">
-                  <span className="label">{rates[key].label}</span>
-                  <strong>
-                    {rates[key].value.toLocaleString("pt-BR", {
-                      maximumFractionDigits: 2,
-                    })}
-                    % a.a.
-                  </strong>
-                  <span className="muted small">em {rates[key].date}</span>
-                </div>
-              ) : null,
-            )}
-          </div>
-          {!plan.ratesAvailable && (
-            <p className="warning">
-              Não foi possível consultar as taxas do Banco Central agora. As
-              sugestões abaixo continuam válidas; as simulações aparecem assim
-              que as taxas voltarem.
-            </p>
-          )}
-
-          <ol className="steps">
-            {plan.steps.map((step, i) => (
-              <li key={i}>{step}</li>
-            ))}
-          </ol>
-          {analysis.emergency.monthsToReach && (
-            <p className="muted">
-              Guardando toda a sobra atual ({formatBRL(analysis.balanceCents)}
-              /mês), sua reserva fica pronta em cerca de{" "}
-              <strong>{analysis.emergency.monthsToReach} meses</strong>.
-            </p>
-          )}
-
-          <div className="products">
-            {plan.products.map((p) => (
-              <article key={p.key} className="product">
-                <header>
-                  <strong>{p.name}</strong>
-                  <span className="tag">{p.goal}</span>
-                </header>
-                <p className="rate-label">{p.rateLabel}</p>
-                <dl>
-                  <dt>Risco</dt>
-                  <dd>{p.risk}</dd>
-                  <dt>Garantia</dt>
-                  <dd>{p.guarantee}</dd>
-                  <dt>Liquidez</dt>
-                  <dd>{p.liquidity}</dd>
-                </dl>
-                <p className="muted small">{p.note}</p>
-                {p.link && (
-                  <a
-                    href={p.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="small"
-                  >
-                    Saiba mais ↗
-                  </a>
-                )}
-              </article>
-            ))}
-          </div>
-
-          {plan.simulations.length > 0 && (
-            <>
-              <h3>
-                Simulação: investindo {formatBRL(plan.monthlyCents)} por mês
-                durante 12 meses
-              </h3>
-              <div className="table-scroll">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Aplicação</th>
-                      <th>Total investido</th>
-                      <th>Valor líquido*</th>
-                      <th>Rendimento líquido</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {plan.simulations.map((s) => (
-                      <tr key={s.key}>
-                        <td>{s.name}</td>
-                        <td>{formatBRL(s.investedCents)}</td>
-                        <td>{formatBRL(s.netCents)}</td>
-                        <td className="positive">
-                          + {formatBRL(s.netGainCents)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="muted small">
-                * Estimativa com as taxas atuais mantidas constantes, já
-                descontado o IR regressivo (exceto LCI/LCA e poupança, isentas).
-                Rentabilidade passada não garante rentabilidade futura.
-              </p>
-            </>
-          )}
-
-          <p className="disclaimer">
-            Conteúdo educativo, não é recomendação individual de investimento.
-            Antes de investir, confira as condições na sua corretora ou banco e,
-            se precisar, procure um profissional certificado. Fonte das taxas:{" "}
-            {rates.source}.
-          </p>
+          <MobileDisclosure label="taxas e sugestões">
+            {/* As taxas vêm de outro serviço: o resto da página não espera. */}
+            <Suspense fallback={<InvestmentsLoading />}>
+              <Investments analysis={analysis} />
+            </Suspense>
+          </MobileDisclosure>
         </section>
       </main>
     </div>

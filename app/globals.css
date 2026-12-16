@@ -679,6 +679,13 @@ select:focus {
   font-size: 0.92rem;
 }
 
+.mobile-disclosure > .btn {
+  display: none;
+}
+/* Reserva espaço enquanto as taxas chegam, para a página pular menos. */
+.investments-loading {
+  min-height: 20rem;
+}
 .rates {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -1231,6 +1238,30 @@ select:focus {
   margin: 0;
   color: var(--recurrence-color);
 }
+.group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.group-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.group-toggle svg {
+  flex-shrink: 0;
+}
+.group-toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
 .group-head > :last-child {
   margin-left: auto;
   color: var(--text);
@@ -1289,6 +1320,20 @@ select:focus {
   }
   .greeting {
     display: none;
+  }
+  .mobile-disclosure > .btn {
+    display: block;
+    width: 100%;
+    margin-top: 0.75rem;
+  }
+  .disclosure-content {
+    margin-top: 1rem;
+  }
+  .disclosure-content.collapsed {
+    display: none;
+  }
+  .investments-loading {
+    min-height: 0;
   }
   /* Os cinco períodos do gráfico em uma linha, se a tela permitir. */
   .trend .segmented {
