@@ -46,6 +46,8 @@ App web de controle financeiro pessoal, distribuído como PWA (instalável no Wi
 - `npm run migrations:up` — aplica as migrations
 - `npm run lint` / `lint:fix` — ESLint
 - `npm run format` / `format:check` — Prettier
+- `npm test` / `test:watch` — testes unitários (`*.test.js`), sem banco
+- `npm run test:integration` — sobe o Postgres e roda os `*.integration.test.js` em um banco separado (`<nome>_test`, recriado a cada execução)
 
 ## Ambiente
 

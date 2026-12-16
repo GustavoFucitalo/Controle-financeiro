@@ -45,6 +45,21 @@ jobs:
   vitest:
     name: Vitest
     runs-on: ubuntu-latest
+    # Banco dos testes de integração (mesma versão do compose.yaml).
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: local_user
+          POSTGRES_PASSWORD: local_password
+          POSTGRES_DB: controle_financeiro
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U local_user -d controle_financeiro"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -53,3 +68,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npx vitest run --project integration
+        env:
+          DATABASE_URL: postgres://local_user:local_password@localhost:5432/controle_financeiro

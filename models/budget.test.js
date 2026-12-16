@@ -48,17 +48,23 @@ describe("validateBudget", () => {
     );
   });
 
+  // As outras partes completam 100 sempre que dá, e a mensagem precisa ser a
+  // do valor: assim a checagem da soma não esconde uma falha nesta validação.
   it.each([
-    ["decimal", 50.5],
-    ["negativo", -10],
-    ["acima de 100", 101],
-    ["texto", "abc"],
-    ["vazio", ""],
-    ["ausente", undefined],
-  ])("recusa valor %s", (_, value) => {
-    expect(() =>
-      validateBudget({ necessidade: value, desejo: 30, poupanca: 20 }),
-    ).toThrow(ValidationError);
+    ["decimal", { necessidade: 50.5, desejo: 29.5, poupanca: 20 }],
+    ["negativo", { necessidade: -10, desejo: 60, poupanca: 50 }],
+    ["acima de 100", { necessidade: 101, desejo: 0, poupanca: -1 }],
+    ["texto", { necessidade: "abc", desejo: 30, poupanca: 20 }],
+    ["vazio", { necessidade: "", desejo: 50, poupanca: 50 }],
+    ["nulo", { necessidade: null, desejo: 50, poupanca: 50 }],
+    ["ausente", { desejo: 50, poupanca: 50 }],
+  ])("recusa valor %s", (_, input) => {
+    expect(() => validateBudget(input)).toThrowError(
+      expect.objectContaining({
+        name: "ValidationError",
+        message: 'A porcentagem de "Necessidades" não é válida.',
+      }),
+    );
   });
 
   it("recusa entrada ausente", () => {
