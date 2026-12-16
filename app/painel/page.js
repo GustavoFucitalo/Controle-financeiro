@@ -4,9 +4,9 @@ import BudgetSplit from "@/components/BudgetSplit.js";
 import ExpenseForm from "@/components/ExpenseForm.js";
 import ExpenseList from "@/components/ExpenseList.js";
 import IncomeForm from "@/components/IncomeForm.js";
-import LogoutButton from "@/components/LogoutButton.js";
 import StatementImport from "@/components/StatementImport.js";
 import SpendingTrend from "@/components/SpendingTrend.js";
+import Topbar from "@/components/Topbar.js";
 import { analyzeFinances } from "@/models/analysis.js";
 import { getCurrentUser } from "@/models/authentication.js";
 import { budgetFromUser, formatBudget } from "@/models/budget.js";
@@ -72,17 +72,10 @@ export default async function PainelPage({ searchParams }) {
   const trends = buildSpendingTrends(history);
   const monthHref = (month) =>
     month === currentMonth ? "/painel" : `/painel?mes=${month}`;
-  const firstName = user.name.split(" ")[0];
 
   return (
     <div className="app">
-      <header className="topbar">
-        <span className="logo">💰 Controle Financeiro</span>
-        <div className="topbar-right">
-          <span className="muted">Olá, {firstName}</span>
-          <LogoutButton />
-        </div>
-      </header>
+      <Topbar user={user} />
 
       <main className="dashboard">
         {/* Resumo */}

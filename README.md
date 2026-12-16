@@ -89,6 +89,7 @@ public/              manifest, service worker e ícones do PWA
 | POST           | `/api/v1/users`              | Cadastro                                 |
 | POST / DELETE  | `/api/v1/sessions`           | Login / logout                           |
 | GET / PATCH    | `/api/v1/user`               | Dados do usuário / atualizar salário     |
+| DELETE         | `/api/v1/user`               | Apagar a conta e os dados (pede a senha) |
 | GET / POST     | `/api/v1/expenses`           | Listar / criar gasto                     |
 | PATCH / DELETE | `/api/v1/expenses/:id`       | Editar / excluir gasto                   |
 | POST           | `/api/v1/statements/preview` | Ler a fatura do cartão (CSV), sem salvar |
@@ -102,7 +103,8 @@ Valores monetários são guardados em **centavos** (inteiros) para evitar erros 
 - Nunca coloque senhas, tokens ou URLs de banco reais em código ou em arquivos versionados.
 - Em produção, configure `DATABASE_URL` e as variáveis do Postgres direto no provedor de hospedagem.
 - Senhas de usuários são guardadas com hash bcrypt; sessões usam cookie `httpOnly`, e o banco guarda só o hash do token.
-- O login aceita 10 tentativas por e-mail e IP a cada 15 minutos.
+- O login aceita 10 tentativas por e-mail e IP a cada 15 minutos; o cadastro, 10 por IP.
+- Em **Minha conta**, o usuário apaga a conta e todos os dados, confirmando com a senha.
 - A fatura do cartão é lida e descartada: só os gastos confirmados são salvos. Arquivos `.csv`, `.ofx` e `.pdf` não são versionados.
 - Os logs de erro não incluem mensagens nem detalhes com dados do usuário.
 
