@@ -423,6 +423,29 @@ describe("remove", () => {
   });
 });
 
+describe("listForExport", () => {
+  it("traz os gastos ativos e os excluídos, só do próprio usuário", async () => {
+    await expense.create(await createUser(), fixed({ description: "Alheio" }));
+    await expense.create(userId, oneOff());
+    const { id } = await expense.create(userId, fixed());
+    await expense.remove(userId, id);
+
+    expect(await expense.listForExport(userId)).toEqual([
+      expect.objectContaining({
+        description: "Cinema",
+        category: "lazer",
+        spent_on: "2026-12-05",
+        ended_on: null,
+      }),
+      expect.objectContaining({
+        description: "Aluguel",
+        ended_on: expect.any(String),
+        amounts: [{ amount_cents: 1500_00, effective_on: "2026-01-10" }],
+      }),
+    ]);
+  });
+});
+
 describe("assertUuid", () => {
   it("aceita um UUID e trata qualquer outro id como não encontrado", () => {
     expect(() => assertUuid(UNKNOWN_ID)).not.toThrow();

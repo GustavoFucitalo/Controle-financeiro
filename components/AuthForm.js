@@ -77,6 +77,11 @@ export default function AuthForm({ mode }) {
         {pending ? "Aguarde..." : isSignup ? "Criar conta" : "Entrar"}
       </button>
 
+      {isSignup && (
+        <p className="muted small center">
+          Veja <Link href="/privacidade">como cuidamos dos seus dados</Link>.
+        </p>
+      )}
       <p className="muted center">
         {isSignup ? (
           <>

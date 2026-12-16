@@ -34,6 +34,9 @@ export default function Home() {
             <strong>Investimentos seguros</strong> com Selic, CDI e IPCA atuais
           </li>
         </ul>
+        <p className="small">
+          <Link href="/privacidade">Privacidade</Link>
+        </p>
       </div>
     </main>
   );

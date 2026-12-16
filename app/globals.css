@@ -341,20 +341,33 @@ select:focus {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.dashboard.privacy {
+  max-width: 46rem;
+}
+.privacy h2 {
+  font-size: 1.2rem;
+  margin: 1.5rem 0 0.5rem;
+}
+.privacy li {
+  margin: 0.3rem 0;
+}
+.privacy .btn {
+  margin-top: 1.25rem;
+}
 .danger-zone {
   border-left: 5px solid var(--negative);
 }
-.danger-zone > .btn,
-.delete-account {
+.account .card > .btn,
+.account-form {
   margin-top: 1rem;
 }
-.delete-account {
+.account-form {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   max-width: 26rem;
 }
-.delete-account .actions {
+.account-form .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -1280,6 +1293,28 @@ select:focus {
     right: 0;
     transform: none;
     white-space: normal;
+  }
+  /* Os cinco períodos do gráfico em uma linha, se a tela permitir. */
+  .trend .segmented {
+    display: flex;
+    width: 100%;
+  }
+  .trend .segmented button {
+    flex: 1 1 auto;
+    padding: 0.45rem 0.2rem;
+    font-size: 0.78rem;
+  }
+  /* Fixo, parcelado e avulso: um embaixo do outro, fáceis de tocar. */
+  .recurrence-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-self: stretch;
+    margin-top: 0.75rem;
+  }
+  .recurrence-toggle button {
+    min-height: 2.75rem;
+    font-size: 0.95rem;
   }
   .month-name {
     min-width: 0;

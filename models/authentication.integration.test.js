@@ -4,7 +4,11 @@ import attemptLimit, {
   PASSWORD_LIMITS,
   SIGNUP_LIMIT,
 } from "./attempt-limit.js";
-import { deleteAccount, verifyCredentials } from "./authentication.js";
+import {
+  changePassword,
+  deleteAccount,
+  verifyCredentials,
+} from "./authentication.js";
 import expense from "./expense.js";
 import session from "./session.js";
 import user from "./user.js";
@@ -223,7 +227,81 @@ describe("deleteAccount", () => {
   });
 });
 
+describe("changePassword", () => {
+  const NEW = "senha-nova-456";
+  const change = (input = {}) =>
+    changePassword(
+      account,
+      { current_password: PASSWORD, new_password: NEW, ...input },
+      { ip: IP },
+    );
+
+  it("passa a valer só a senha nova", async () => {
+    await change();
+    expect(await login(NEW)).toMatchObject({ id: account.id });
+    expect(await fail(1)).toEqual(["UnauthorizedError"]);
+    await expect(login(PASSWORD)).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  it("encerra todas as sessões e cria uma nova, sem afetar outras contas", async () => {
+    const other = await user.create({
+      name: "Outra pessoa",
+      email: `troca${count}@example.com`,
+      password: PASSWORD,
+    });
+    const otherSession = await session.create(other.id);
+    const old = [
+      await session.create(account.id),
+      await session.create(account.id),
+    ];
+    const fresh = await change();
+
+    for (const { token } of old) {
+      expect(await session.findUserByToken(token)).toBeNull();
+    }
+    expect(await session.findUserByToken(fresh.token)).toMatchObject({
+      id: account.id,
+    });
+    expect(await session.findUserByToken(otherSession.token)).not.toBeNull();
+  });
+
+  it.each([
+    ["senha atual errada", { current_password: "errada-123" }, "incorreta"],
+    ["senha atual ausente", { current_password: undefined }, "incorreta"],
+    ["senha nova curta", { new_password: "1234567" }, "curta demais"],
+    ["senha nova longa", { new_password: "a".repeat(73) }, "longa demais"],
+    ["senha nova ausente", { new_password: undefined }, "curta demais"],
+    ["senha nova igual à atual", { new_password: PASSWORD }, "igual à atual"],
+  ])("recusa %s e não muda nada", async (_, input, message) => {
+    const { token } = await session.create(account.id);
+    await expect(change(input)).rejects.toThrow(message);
+    expect(await session.findUserByToken(token)).not.toBeNull();
+    expect(await login()).toMatchObject({ id: account.id });
+  });
+
+  it("também limita as tentativas de adivinhar a senha", async () => {
+    await fail(PASSWORD_LIMITS.pair);
+    await expect(change()).rejects.toMatchObject({
+      name: "TooManyRequestsError",
+    });
+  });
+});
+
 describe("sessão", () => {
+  it("apaga as vencidas da pessoa ao entrar de novo", async () => {
+    await session.create(account.id);
+    await database.query(
+      "UPDATE sessions SET expires_at = now() - interval '1 day' WHERE user_id = $1",
+      [account.id],
+    );
+    await session.create(account.id);
+    const { rowCount } = await database.query(
+      "SELECT 1 FROM sessions WHERE user_id = $1",
+      [account.id],
+    );
+    expect(rowCount).toBe(1);
+  });
+
   it("guarda no banco só o hash do token", async () => {
     const { token } = await session.create(account.id);
     const { rows } = await database.query(
