@@ -76,6 +76,17 @@ export function monthBounds(month) {
   return { start: `${month}-01`, next: `${shiftMonth(month, 1)}-01` };
 }
 
+/**
+ * Mesmo dia, `delta` meses depois. Se o mês não tem esse dia, usa o último:
+ * "2027-01-31" + 1 → "2027-02-28".
+ */
+export function shiftDate(isoDate, delta) {
+  const month = shiftMonth(monthOf(isoDate), delta);
+  const sameDay = `${month}${isoDate.slice(7)}`;
+  const lastDay = lastDayOfMonth(month);
+  return sameDay < lastDay ? sameDay : lastDay;
+}
+
 /** Último dia do mês: "2026-02" → "2026-02-28". */
 export function lastDayOfMonth(month) {
   const [y, m] = month.split("-").map(Number);

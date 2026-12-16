@@ -16,6 +16,11 @@ next-env.d.ts
 *.key
 *.p12
 
+# Faturas e extratos: têm dados pessoais e o repositório é público.
+*.csv
+*.ofx
+*.pdf
+
 # Logs e arquivos do sistema
 *.log
 npm-debug.log*

@@ -210,6 +210,14 @@ describe("buildSpendingTrend com gastos avulsos", () => {
     expect(byLabel["dez/26"]).toBe(15_00);
   });
 
+  it("conta o avulso do cartão no mês do vencimento da fatura", () => {
+    const compra = { ...avulso("2026-10-20", 60_00), billed_on: "2026-11-09" };
+    const trend = buildSpendingTrend([compra], range("ano"), NOW);
+    expect(
+      trend.points.filter((p) => p.cents > 0).map((p) => [p.label, p.cents]),
+    ).toEqual([["nov/26", 60_00]]);
+  });
+
   it("ignora o histórico de valores de um avulso", () => {
     const history = [
       {

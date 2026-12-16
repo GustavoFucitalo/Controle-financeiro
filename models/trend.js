@@ -97,9 +97,14 @@ export function amountOn(item, day) {
   return Number(amount);
 }
 
-/** Avulso que conta no dia `day`: do mesmo mês e até aquele dia. */
-const oneOffCounts = (item, day) =>
-  item.spent_on <= day && monthOf(item.spent_on) === monthOf(day);
+/**
+ * Avulso que conta no dia `day`: do mesmo mês e até aquele dia. Na fatura do
+ * cartão, vale o vencimento (`billed_on`).
+ */
+function oneOffCounts(item, day) {
+  const countsOn = item.billed_on ?? item.spent_on;
+  return countsOn <= day && monthOf(countsOn) === monthOf(day);
+}
 
 /**
  * Série de um intervalo: o gasto do mês no fim de cada período.

@@ -6,6 +6,7 @@ import {
   isValidMonth,
   lastDayOfMonth,
   monthBounds,
+  shiftDate,
   shiftMonth,
   toLocalISODate,
 } from "./dates.js";
@@ -63,6 +64,12 @@ describe("meses", () => {
     expect(lastDayOfMonth("2026-12")).toBe("2026-12-31");
     expect(lastDayOfMonth("2027-02")).toBe("2027-02-28");
     expect(lastDayOfMonth("2028-02")).toBe("2028-02-29");
+  });
+
+  it("muda o mês de uma data sem passar do último dia", () => {
+    expect(shiftDate("2027-01-09", -8)).toBe("2026-05-09");
+    expect(shiftDate("2027-01-31", 1)).toBe("2027-02-28");
+    expect(shiftDate("2027-01-09", 0)).toBe("2027-01-09");
   });
 
   it("escreve o mês por extenso", () => {

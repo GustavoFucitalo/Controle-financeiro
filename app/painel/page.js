@@ -5,6 +5,7 @@ import ExpenseForm from "@/components/ExpenseForm.js";
 import ExpenseList from "@/components/ExpenseList.js";
 import IncomeForm from "@/components/IncomeForm.js";
 import LogoutButton from "@/components/LogoutButton.js";
+import StatementImport from "@/components/StatementImport.js";
 import SpendingTrend from "@/components/SpendingTrend.js";
 import { analyzeFinances } from "@/models/analysis.js";
 import { getCurrentUser } from "@/models/authentication.js";
@@ -31,13 +32,13 @@ export default async function PainelPage({ searchParams }) {
   if (!user) redirect("/login?sessao=expirada");
 
   // Resumo e diagnóstico são sempre do mês atual; `?mes=AAAA-MM` só escolhe
-  // de qual mês a lista mostra os gastos avulsos.
+  // de qual mês a lista mostra os gastos avulsos. Vai até o próximo mês, por
+  // causa da fatura do cartão que ainda vai vencer.
   const today = toLocalISODate();
   const currentMonth = monthOf(today);
   const nextMonth = shiftMonth(currentMonth, 1);
   const { mes } = await searchParams;
-  const shownMonth =
-    isValidMonth(mes) && mes <= currentMonth ? mes : currentMonth;
+  const shownMonth = isValidMonth(mes) && mes <= nextMonth ? mes : currentMonth;
 
   const [expenses, shownExpenses, nextMonthExpenses, upcoming, history, rates] =
     await Promise.all([
@@ -69,6 +70,8 @@ export default async function PainelPage({ searchParams }) {
   });
   const plan = buildInvestmentPlan({ analysis, rates });
   const trends = buildSpendingTrends(history);
+  const monthHref = (month) =>
+    month === currentMonth ? "/painel" : `/painel?mes=${month}`;
   const firstName = user.name.split(" ")[0];
 
   return (
@@ -132,6 +135,7 @@ export default async function PainelPage({ searchParams }) {
             </span>
           </div>
           <ExpenseForm today={today} shownMonth={shownMonth} />
+          <StatementImport />
 
           <div className="expense-group recurrence-mensal">
             <div className="group-head">
@@ -168,21 +172,17 @@ export default async function PainelPage({ searchParams }) {
               <nav className="month-nav" aria-label="Mês dos gastos avulsos">
                 <Link
                   className="btn ghost small"
-                  href={`/painel?mes=${shiftMonth(shownMonth, -1)}`}
+                  href={monthHref(shiftMonth(shownMonth, -1))}
                   scroll={false}
                   aria-label="Mês anterior"
                 >
                   ‹
                 </Link>
                 <span className="month-name">{formatMonthBR(shownMonth)}</span>
-                {shownMonth < currentMonth ? (
+                {shownMonth < nextMonth ? (
                   <Link
                     className="btn ghost small"
-                    href={
-                      shiftMonth(shownMonth, 1) === currentMonth
-                        ? "/painel"
-                        : `/painel?mes=${shiftMonth(shownMonth, 1)}`
-                    }
+                    href={monthHref(shiftMonth(shownMonth, 1))}
                     scroll={false}
                     aria-label="Próximo mês"
                   >
@@ -426,13 +426,21 @@ function SummaryCard({ label, value, tone = "", hint }) {
 
 /** O que já está comprometido no próximo mês. */
 function ForecastCard({ month, forecast }) {
-  const { fixedCents, installmentCents, totalCents, balanceCents } = forecast;
+  const {
+    fixedCents,
+    installmentCents,
+    oneOffCents,
+    totalCents,
+    balanceCents,
+  } = forecast;
   return (
     <section className="card forecast-card">
       <div className="section-head">
         <h2>Previsão para {formatMonthBR(month)}</h2>
         <span className="muted small">
-          Sem contar os avulsos, que ainda não aconteceram
+          {oneOffCents > 0
+            ? "Dos avulsos, só os que já estão na fatura do cartão"
+            : "Sem contar os avulsos, que ainda não aconteceram"}
         </span>
       </div>
       <div className="forecast-items">
@@ -446,6 +454,13 @@ function ForecastCard({ month, forecast }) {
           cents={installmentCents}
           tone="recurrence-parcelado"
         />
+        {oneOffCents > 0 && (
+          <ForecastItem
+            label="Avulsos"
+            cents={oneOffCents}
+            tone="recurrence-avulso"
+          />
+        )}
         <ForecastItem label="Já comprometido" cents={totalCents} />
         {balanceCents != null && (
           <ForecastItem

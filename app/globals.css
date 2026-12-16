@@ -1052,6 +1052,80 @@ select:focus {
 .recurrence-toggle button.selected {
   color: var(--recurrence-color);
 }
+/* Importação da fatura do cartão */
+.statement-import {
+  margin-top: 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+.statement-import > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.statement-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1rem 0 0.5rem;
+}
+.statement-items {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.statement-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem 12rem 7rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+}
+.statement-items li.unselected > :not(.statement-name) {
+  opacity: 0.55;
+}
+.statement-items select {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+}
+.statement-items .amount {
+  text-align: right;
+}
+.statement-name {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.statement-name > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.statement-type {
+  color: var(--recurrence-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.statement-ignored summary {
+  cursor: pointer;
+}
+.statement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.statement-actions > span {
+  margin-right: auto;
+}
+
 .expense-group {
   margin-top: 1.5rem;
 }
@@ -1099,6 +1173,18 @@ select:focus {
   margin-top: 0.15rem;
 }
 
+@media (max-width: 900px) {
+  /* Nome e valor em cima; tipo e categoria embaixo. */
+  .statement-items li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .statement-name {
+    grid-column: 1 / -1;
+  }
+  .statement-items .amount {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 520px) {
   /* No celular o tooltip fica preso dentro do gráfico, sem vazar da tela. */
   .trend-tooltip,

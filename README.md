@@ -83,14 +83,16 @@ public/              manifest, service worker e ícones do PWA
 
 ## API (v1)
 
-| Método         | Rota                   | Descrição                            |
-| -------------- | ---------------------- | ------------------------------------ |
-| GET            | `/api/v1/status`       | Saúde do serviço e versão do banco   |
-| POST           | `/api/v1/users`        | Cadastro                             |
-| POST / DELETE  | `/api/v1/sessions`     | Login / logout                       |
-| GET / PATCH    | `/api/v1/user`         | Dados do usuário / atualizar salário |
-| GET / POST     | `/api/v1/expenses`     | Listar / criar gasto                 |
-| PATCH / DELETE | `/api/v1/expenses/:id` | Editar / excluir gasto               |
+| Método         | Rota                         | Descrição                                |
+| -------------- | ---------------------------- | ---------------------------------------- |
+| GET            | `/api/v1/status`             | Saúde do serviço e versão do banco       |
+| POST           | `/api/v1/users`              | Cadastro                                 |
+| POST / DELETE  | `/api/v1/sessions`           | Login / logout                           |
+| GET / PATCH    | `/api/v1/user`               | Dados do usuário / atualizar salário     |
+| GET / POST     | `/api/v1/expenses`           | Listar / criar gasto                     |
+| PATCH / DELETE | `/api/v1/expenses/:id`       | Editar / excluir gasto                   |
+| POST           | `/api/v1/statements/preview` | Ler a fatura do cartão (CSV), sem salvar |
+| POST           | `/api/v1/statements`         | Importar os itens escolhidos da fatura   |
 
 Valores monetários são guardados em **centavos** (inteiros) para evitar erros de arredondamento.
 
@@ -99,7 +101,10 @@ Valores monetários são guardados em **centavos** (inteiros) para evitar erros 
 - Arquivos `.env*` **não são versionados** (veja `.gitignore`); só o modelo `.env.example` vai para o Git.
 - Nunca coloque senhas, tokens ou URLs de banco reais em código ou em arquivos versionados.
 - Em produção, configure `DATABASE_URL` e as variáveis do Postgres direto no provedor de hospedagem.
-- Senhas de usuários são guardadas com hash bcrypt; sessões usam cookie `httpOnly`.
+- Senhas de usuários são guardadas com hash bcrypt; sessões usam cookie `httpOnly`, e o banco guarda só o hash do token.
+- O login aceita 10 tentativas por e-mail e IP a cada 15 minutos.
+- A fatura do cartão é lida e descartada: só os gastos confirmados são salvos. Arquivos `.csv`, `.ofx` e `.pdf` não são versionados.
+- Os logs de erro não incluem mensagens nem detalhes com dados do usuário.
 
 ## Aviso
 

@@ -26,8 +26,23 @@ function getPool() {
   return globalForDb.__pgPool;
 }
 
+/**
+ * O PostgreSQL repete valores das linhas nos detalhes do erro (ex.: o nome de um
+ * gasto). Eles são apagados aqui, antes que o erro chegue a algum log.
+ */
+function removeRowData(error) {
+  for (const field of ["detail", "where", "internalQuery"]) {
+    if (error?.[field]) error[field] = undefined;
+  }
+  return error;
+}
+
 async function query(text, values) {
-  return getPool().query(text, values);
+  try {
+    return await getPool().query(text, values);
+  } catch (error) {
+    throw removeRowData(error);
+  }
 }
 
 const database = { query, getPool };
