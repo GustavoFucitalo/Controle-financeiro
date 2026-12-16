@@ -98,7 +98,7 @@ describe("buildSpendingTrend", () => {
     expect(trend.points.at(-1)).toMatchObject({ label: "dez/26" });
   });
 
-  it("não calcula variação em % sem gastos no início do período", () => {
+  it("não calcula variação em % sem gastos fixos no início do período", () => {
     const trend = buildSpendingTrend(
       [item("2026-12-02", 10_00)],
       range("ano"),
@@ -123,6 +123,134 @@ describe("buildSpendingTrend", () => {
     );
     expect(trend.points.at(-1).label).toBe("14/12");
     expect(trend.endCents).toBe(0);
+  });
+});
+
+describe("buildSpendingTrend com gastos avulsos", () => {
+  const avulso = (spent_on, cents) => ({
+    recurrence: "avulso",
+    spent_on,
+    ended_on: null,
+    amount_cents: cents,
+    amounts: [],
+  });
+
+  it("acumula os avulsos no mês e zera quando o mês vira", () => {
+    const history = [
+      { ...item("2026-11-01", 1000_00), recurrence: "mensal" },
+      avulso("2026-11-28", 80_00),
+      avulso("2026-12-02", 50_00),
+      avulso("2026-12-05", 30_00),
+    ];
+    const trend = buildSpendingTrend(
+      history,
+      range("mes"),
+      new Date("2026-12-06T15:00:00Z"),
+    );
+    const at = (label) => trend.points.find((p) => p.label === label);
+
+    expect(at("28/11")).toMatchObject({
+      fixedCents: 1000_00,
+      oneOffCents: 80_00,
+    });
+    expect(at("30/11").cents).toBe(1080_00);
+    expect(at("01/12").oneOffCents).toBe(0);
+    expect(at("02/12").oneOffCents).toBe(50_00);
+    expect(at("06/12")).toMatchObject({
+      fixedCents: 1000_00,
+      oneOffCents: 80_00,
+      cents: 1080_00,
+    });
+  });
+
+  it("calcula a variação só com os fixos, sem queda na virada do mês", () => {
+    const history = [
+      { ...item("2026-11-01", 1000_00), recurrence: "mensal" },
+      { ...item("2026-12-01", 100_00), recurrence: "mensal" },
+      avulso("2026-11-20", 500_00),
+      avulso("2026-12-02", 30_00),
+    ];
+    const trend = buildSpendingTrend(
+      history,
+      range("semana"),
+      new Date("2026-12-02T15:00:00Z"),
+    );
+
+    // O total cai de R$ 1.500 para R$ 1.130, mas os fixos subiram R$ 100.
+    expect(trend).toMatchObject({
+      startCents: 1500_00,
+      endCents: 1130_00,
+      changeCents: 100_00,
+      changePercent: 10,
+    });
+  });
+
+  it("não tem variação quando só há avulsos", () => {
+    const trend = buildSpendingTrend(
+      [avulso("2026-12-10", 70_00)],
+      range("semana"),
+      NOW,
+    );
+    expect(trend).toMatchObject({ changeCents: 0, changePercent: null });
+  });
+
+  it("no filtro anual soma todos os avulsos de cada mês", () => {
+    const history = [
+      avulso("2026-03-02", 100_00),
+      avulso("2026-03-30", 40_00),
+      avulso("2026-12-01", 15_00),
+    ];
+    const trend = buildSpendingTrend(history, range("ano"), NOW);
+    const byLabel = Object.fromEntries(
+      trend.points.map((p) => [p.label, p.cents]),
+    );
+    expect(byLabel["fev/26"]).toBe(0);
+    expect(byLabel["mar/26"]).toBe(140_00);
+    expect(byLabel["abr/26"]).toBe(0);
+    expect(byLabel["dez/26"]).toBe(15_00);
+  });
+
+  it("ignora o histórico de valores de um avulso", () => {
+    const history = [
+      {
+        ...avulso("2026-12-10", 70_00),
+        amounts: [{ amount_cents: 999_00, effective_on: "2026-12-10" }],
+      },
+    ];
+    const trend = buildSpendingTrend(history, range("semana"), NOW);
+    expect(trend.endCents).toBe(70_00);
+  });
+});
+
+describe("buildSpendingTrend com gastos parcelados", () => {
+  const perfume = (spent_on, installments) =>
+    item(spent_on, 100_00, { recurrence: "parcelado", installments });
+
+  it("conta a parcela em cada mês, da primeira à última", () => {
+    const trend = buildSpendingTrend(
+      [perfume("2026-03-31", 5)],
+      range("ano"),
+      NOW,
+    );
+    expect(
+      trend.points.filter((p) => p.cents > 0).map((p) => [p.label, p.cents]),
+    ).toEqual([
+      ["mar/26", 100_00],
+      ["abr/26", 100_00],
+      ["mai/26", 100_00],
+      ["jun/26", 100_00],
+      ["jul/26", 100_00],
+    ]);
+  });
+
+  it("entra na variação, que cai quando as parcelas acabam", () => {
+    // Última parcela em novembro.
+    const trend = buildSpendingTrend(
+      [item("2026-01-01", 400_00), perfume("2026-10-10", 2)],
+      range("mes"),
+      NOW,
+    );
+    expect(trend).toMatchObject({ changeCents: -100_00, changePercent: -20 });
   });
 });
 

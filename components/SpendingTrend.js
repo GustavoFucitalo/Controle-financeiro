@@ -29,10 +29,15 @@ function labelIndexes(length, max = 6) {
   return indexes;
 }
 
+/** Variação dos fixos e parcelas entre o início e o fim do período. */
 function Variation({ trend }) {
   const { changeCents, changePercent } = trend;
   if (changeCents === 0) {
-    return <span className="trend-change muted">→ estável no período</span>;
+    return (
+      <span className="trend-change muted">
+        → fixos e parcelas estáveis no período
+      </span>
+    );
   }
   const up = changeCents > 0;
   return (
@@ -43,7 +48,7 @@ function Variation({ trend }) {
         ` (${up ? "+" : "−"}${Math.abs(changePercent).toLocaleString("pt-BR", {
           maximumFractionDigits: 1,
         })}%)`}{" "}
-      <span className="muted">no período</span>
+      <span className="muted">nos fixos e parcelas no período</span>
     </span>
   );
 }
@@ -98,7 +103,7 @@ export default function SpendingTrend({ trends }) {
         <div>
           <h2>Evolução mensal</h2>
           <p className="muted small">
-            Total dos seus gastos mensais ao longo do tempo
+            Gasto de cada mês: fixos + parcelas + avulsos acumulados no mês
           </p>
         </div>
         <div className="segmented" role="group" aria-label="Período do gráfico">
@@ -124,7 +129,7 @@ export default function SpendingTrend({ trends }) {
         <>
           <div className="trend-stats">
             <strong className="trend-total">{formatBRL(trend.endCents)}</strong>
-            <span className="muted small">por mês hoje</span>
+            <span className="muted small">neste mês</span>
             <Variation trend={trend} />
           </div>
 
@@ -141,7 +146,7 @@ export default function SpendingTrend({ trends }) {
               className="trend-plot"
               tabIndex={0}
               role="img"
-              aria-label={`Gastos mensais (${trend.label}): de ${formatBRL(
+              aria-label={`Gastos do mês (${trend.label}): de ${formatBRL(
                 trend.startCents,
               )} em ${points[0].title} para ${formatBRL(
                 trend.endCents,
@@ -193,6 +198,10 @@ export default function SpendingTrend({ trends }) {
                   >
                     <strong>{formatBRL(shown.cents)}</strong>
                     <span className="muted small">{shown.title}</span>
+                    <span className="trend-split small">
+                      Fixos e parcelas {formatBRL(shown.fixedCents)} · Avulsos{" "}
+                      {formatBRL(shown.oneOffCents)}
+                    </span>
                   </div>
                 </>
               )}
@@ -213,22 +222,28 @@ export default function SpendingTrend({ trends }) {
 
           <details className="trend-table">
             <summary className="small muted">Ver valores em tabela</summary>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Período</th>
-                  <th>Gastos mensais</th>
-                </tr>
-              </thead>
-              <tbody>
-                {points.map((p) => (
-                  <tr key={p.title}>
-                    <td>{p.title}</td>
-                    <td>{formatBRL(p.cents)}</td>
+            <div className="table-scroll">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Período</th>
+                    <th>Fixos e parcelas</th>
+                    <th>Avulsos</th>
+                    <th>Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {points.map((p) => (
+                    <tr key={p.title}>
+                      <td>{p.title}</td>
+                      <td>{formatBRL(p.fixedCents)}</td>
+                      <td>{formatBRL(p.oneOffCents)}</td>
+                      <td>{formatBRL(p.cents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </details>
         </>
       )}

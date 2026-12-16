@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import BudgetSplit from "@/components/BudgetSplit.js";
 import ExpenseForm from "@/components/ExpenseForm.js";
@@ -9,33 +10,65 @@ import { analyzeFinances } from "@/models/analysis.js";
 import { getCurrentUser } from "@/models/authentication.js";
 import { budgetFromUser, formatBudget } from "@/models/budget.js";
 import expense from "@/models/expense.js";
+import { forecastMonth } from "@/models/forecast.js";
 import { buildInvestmentPlan } from "@/models/investments.js";
 import { getMarketRates } from "@/models/market.js";
-import { toLocalISODate } from "@/models/dates.js";
+import {
+  formatMonthBR,
+  isValidMonth,
+  monthOf,
+  shiftMonth,
+  toLocalISODate,
+} from "@/models/dates.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
 import { buildSpendingTrends } from "@/models/trend.js";
 
 export const metadata = { title: "Painel" };
 
-export default async function PainelPage() {
+export default async function PainelPage({ searchParams }) {
   const user = await getCurrentUser();
   // O parâmetro faz o proxy apagar o cookie inválido (evita loop /login ↔ /painel).
   if (!user) redirect("/login?sessao=expirada");
 
-  const [expenses, history, rates] = await Promise.all([
-    expense.listByUser(user.id),
-    expense.listHistoryByUser(user.id),
-    getMarketRates(),
-  ]);
+  // Resumo e diagnóstico são sempre do mês atual; `?mes=AAAA-MM` só escolhe
+  // de qual mês a lista mostra os gastos avulsos.
+  const today = toLocalISODate();
+  const currentMonth = monthOf(today);
+  const nextMonth = shiftMonth(currentMonth, 1);
+  const { mes } = await searchParams;
+  const shownMonth =
+    isValidMonth(mes) && mes <= currentMonth ? mes : currentMonth;
+
+  const [expenses, shownExpenses, nextMonthExpenses, upcoming, history, rates] =
+    await Promise.all([
+      expense.listByUser(user.id, { month: currentMonth }),
+      shownMonth === currentMonth
+        ? null
+        : expense.listByUser(user.id, { month: shownMonth }),
+      expense.listByUser(user.id, { month: nextMonth }),
+      expense.listUpcomingByUser(user.id),
+      expense.listHistoryByUser(user.id),
+      getMarketRates(),
+    ]);
+  const fixedExpenses = expenses.filter((e) => e.recurrence === "mensal");
+  const installmentExpenses = expenses.filter(
+    (e) => e.recurrence === "parcelado",
+  );
+  const oneOffExpenses = (shownExpenses ?? expenses).filter(
+    (e) => e.recurrence === "avulso",
+  );
   const targets = budgetFromUser(user);
   const analysis = analyzeFinances({
     incomeCents: user.monthly_income_cents,
     expenses,
     targets,
   });
+  const forecast = forecastMonth({
+    incomeCents: user.monthly_income_cents,
+    expenses: nextMonthExpenses,
+  });
   const plan = buildInvestmentPlan({ analysis, rates });
   const trends = buildSpendingTrends(history);
-  const today = toLocalISODate();
   const firstName = user.name.split(" ")[0];
 
   return (
@@ -57,8 +90,9 @@ export default async function PainelPage() {
             value={formatBRL(analysis.incomeCents)}
           />
           <SummaryCard
-            label="Total de gastos"
+            label="Gastos do mês"
             value={formatBRL(analysis.totalCents)}
+            hint="fixos + parcelas + avulsos"
           />
           <SummaryCard
             label="Sobra no mês"
@@ -81,6 +115,9 @@ export default async function PainelPage() {
             <strong className="status-label">{analysis.status.label}</strong>
             <p>{analysis.status.message}</p>
           </div>
+          {forecast.totalCents > 0 && (
+            <ForecastCard month={nextMonth} forecast={forecast} />
+          )}
         </section>
 
         {/* Evolução dos gastos (largura total) */}
@@ -89,14 +126,85 @@ export default async function PainelPage() {
         {/* Gastos */}
         <section className="card">
           <div className="section-head">
-            <h2>2. Seus gastos mensais</h2>
+            <h2>2. Seus gastos</h2>
             <span className="muted">
-              {expenses.length} {expenses.length === 1 ? "gasto" : "gastos"} ·{" "}
-              {formatBRL(analysis.totalCents)}
+              {formatMonthBR(currentMonth)}: {formatBRL(analysis.totalCents)}
             </span>
           </div>
-          <ExpenseForm today={today} />
-          <ExpenseList expenses={expenses} today={today} />
+          <ExpenseForm today={today} shownMonth={shownMonth} />
+
+          <div className="expense-group recurrence-mensal">
+            <div className="group-head">
+              <h3>Fixos (todo mês)</h3>
+              <span className="muted small">
+                {countLabel(fixedExpenses.length)} ·{" "}
+                {formatBRL(sumCents(fixedExpenses))}/mês
+              </span>
+            </div>
+            <ExpenseList
+              expenses={fixedExpenses}
+              today={today}
+              emptyText="Nenhum gasto fixo ainda. Cadastre aluguel, contas e assinaturas como “Fixo (todo mês)”."
+            />
+          </div>
+
+          <div className="expense-group recurrence-parcelado">
+            <div className="group-head">
+              <h3>Parcelados</h3>
+              <span className="muted small">
+                {installmentSummary(installmentExpenses, upcoming)}
+              </span>
+            </div>
+            <ExpenseList
+              expenses={[...installmentExpenses, ...upcoming]}
+              today={today}
+              emptyText="Nenhuma parcela neste mês. Cadastre compras parceladas e dívidas como “Parcelado”."
+            />
+          </div>
+
+          <div className="expense-group recurrence-avulso">
+            <div className="group-head">
+              <h3>Avulsos</h3>
+              <nav className="month-nav" aria-label="Mês dos gastos avulsos">
+                <Link
+                  className="btn ghost small"
+                  href={`/painel?mes=${shiftMonth(shownMonth, -1)}`}
+                  scroll={false}
+                  aria-label="Mês anterior"
+                >
+                  ‹
+                </Link>
+                <span className="month-name">{formatMonthBR(shownMonth)}</span>
+                {shownMonth < currentMonth ? (
+                  <Link
+                    className="btn ghost small"
+                    href={
+                      shiftMonth(shownMonth, 1) === currentMonth
+                        ? "/painel"
+                        : `/painel?mes=${shiftMonth(shownMonth, 1)}`
+                    }
+                    scroll={false}
+                    aria-label="Próximo mês"
+                  >
+                    ›
+                  </Link>
+                ) : (
+                  <span className="btn ghost small disabled" aria-hidden="true">
+                    ›
+                  </span>
+                )}
+              </nav>
+              <span className="muted small">
+                {countLabel(oneOffExpenses.length)} ·{" "}
+                {formatBRL(sumCents(oneOffExpenses))}
+              </span>
+            </div>
+            <ExpenseList
+              expenses={oneOffExpenses}
+              today={today}
+              emptyText={`Nenhum gasto avulso em ${formatMonthBR(shownMonth)}.`}
+            />
+          </div>
         </section>
 
         {/* Diagnóstico */}
@@ -306,14 +414,88 @@ export default async function PainelPage() {
   );
 }
 
-function SummaryCard({ label, value, tone = "" }) {
+function SummaryCard({ label, value, tone = "", hint }) {
   return (
     <div className="card summary-card">
       <span className="label">{label}</span>
       <strong className={`value ${tone}`}>{value}</strong>
+      {hint && <span className="muted small">{hint}</span>}
     </div>
   );
 }
+
+/** O que já está comprometido no próximo mês. */
+function ForecastCard({ month, forecast }) {
+  const { fixedCents, installmentCents, totalCents, balanceCents } = forecast;
+  return (
+    <section className="card forecast-card">
+      <div className="section-head">
+        <h2>Previsão para {formatMonthBR(month)}</h2>
+        <span className="muted small">
+          Sem contar os avulsos, que ainda não aconteceram
+        </span>
+      </div>
+      <div className="forecast-items">
+        <ForecastItem
+          label="Fixos"
+          cents={fixedCents}
+          tone="recurrence-mensal"
+        />
+        <ForecastItem
+          label="Parcelas"
+          cents={installmentCents}
+          tone="recurrence-parcelado"
+        />
+        <ForecastItem label="Já comprometido" cents={totalCents} />
+        {balanceCents != null && (
+          <ForecastItem
+            label="Sobra prevista"
+            cents={balanceCents}
+            tone={balanceCents < 0 ? "negative" : "positive"}
+          />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ForecastItem({ label, cents, tone = "" }) {
+  return (
+    <div className={`forecast-item ${tone}`}>
+      <span className="label">{label}</span>
+      <strong className="value">{formatBRL(cents)}</strong>
+    </div>
+  );
+}
+
+/** Resumo do grupo de parcelados: os deste mês e os que ainda vão começar. */
+function installmentSummary(current, upcoming) {
+  const parts = [];
+  if (current.length > 0 || upcoming.length === 0) {
+    parts.push(
+      countLabel(current.length),
+      `${formatBRL(sumCents(current))}/mês`,
+    );
+  }
+  if (upcoming.length > 0) {
+    // `upcoming` vem em ordem de data. O total por mês só vale se todos
+    // começarem juntos.
+    const firstMonth = monthOf(upcoming[0].spent_on);
+    const startTogether = monthOf(upcoming.at(-1).spent_on) === firstMonth;
+    parts.push(
+      `${upcoming.length} a começar`,
+      startTogether
+        ? `${formatBRL(sumCents(upcoming))}/mês a partir de ${formatMonthBR(firstMonth)}`
+        : `o primeiro em ${formatMonthBR(firstMonth)}`,
+    );
+  }
+  return parts.join(" · ");
+}
+
+const sumCents = (expenses) =>
+  expenses.reduce((sum, e) => sum + e.amount_cents, 0);
+
+const countLabel = (n) => `${n} ${n === 1 ? "gasto" : "gastos"}`;
 
 function Bar({ label, percent, target, max = false }) {
   const ok = max ? percent <= target : percent >= target;

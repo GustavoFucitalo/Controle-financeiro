@@ -8,6 +8,12 @@ const expense = (amountReais, kind, category = "outros") => ({
   category,
 });
 
+// O Intl separa "R$" do número com um espaço que não quebra linha (U+00A0).
+const normalizeSpaces = (text) => text.replace(/\s/g, " ");
+
+const findSuggestion = (analysis, text) =>
+  analysis.suggestions.find((s) => s.title.includes(text));
+
 describe("analyzeFinances", () => {
   it("calcula totais, sobra e porcentagens da renda", () => {
     const analysis = analyzeFinances({
@@ -43,9 +49,125 @@ describe("analyzeFinances", () => {
       expenses: [expense(1200, "necessidade")],
     });
     expect(analysis.status.level).toBe("critico");
-    expect(analysis.suggestions.some((s) => s.title.startsWith("Faltam"))).toBe(
-      true,
+    expect(analysis.balanceCents).toBe(-200_00);
+    expect(analysis.percents.poupanca).toBe(0);
+
+    const deficit = findSuggestion(analysis, "Faltam");
+    expect(deficit).toMatchObject({ priority: "alta", impactCents: 200_00 });
+    expect(normalizeSpaces(deficit.title)).toBe(
+      "Faltam R$ 200,00 por mês para as contas fecharem",
     );
+  });
+
+  it("só sugere pausar desejos se isso cobre o que falta", () => {
+    const deficitDetail = (expenses) =>
+      findSuggestion(
+        analyzeFinances({ incomeCents: 1000_00, expenses }),
+        "Faltam",
+      ).detail;
+
+    // Faltam R$ 200 nos dois casos.
+    expect(
+      deficitDetail([expense(1000, "necessidade"), expense(200, "desejo")]),
+    ).toContain("dá para pausar");
+    expect(
+      deficitDetail([expense(1100, "necessidade"), expense(100, "desejo")]),
+    ).toContain("a conta não fecharia");
+  });
+
+  it("fica em 'Atenção' quando sobra menos de 10% da renda", () => {
+    const statusWithExpenses = (amountReais) =>
+      analyzeFinances({
+        incomeCents: 1000_00,
+        expenses: [expense(amountReais, "necessidade")],
+      }).status.label;
+
+    expect(statusWithExpenses(901)).toBe("Atenção");
+    expect(statusWithExpenses(900)).toBe("Quase lá");
+  });
+
+  it("calcula o excesso de cada categoria sobre a fatia de referência", () => {
+    const analysis = analyzeFinances({
+      incomeCents: 1000_00,
+      expenses: [
+        expense(250, "necessidade", "moradia"),
+        expense(150, "necessidade", "moradia"),
+        expense(100, "necessidade", "alimentacao"),
+      ],
+    });
+
+    // Referências: moradia até 30% e alimentação até 15%.
+    expect(analysis.byCategory).toEqual([
+      expect.objectContaining({
+        key: "moradia",
+        amountCents: 400_00,
+        percent: 40,
+        excessCents: 100_00,
+      }),
+      expect.objectContaining({
+        key: "alimentacao",
+        amountCents: 100_00,
+        percent: 10,
+        excessCents: 0,
+      }),
+    ]);
+    expect(analysis.potentialSavingsCents).toBe(100_00);
+    expect(findSuggestion(analysis, "Moradia").impactCents).toBe(100_00);
+    expect(findSuggestion(analysis, "Alimentação")).toBeUndefined();
+  });
+
+  it("ordena as sugestões por prioridade e depois por impacto", () => {
+    const analysis = analyzeFinances({
+      incomeCents: 1000_00,
+      expenses: [
+        expense(340, "necessidade", "moradia"), // R$ 40 acima: média
+        expense(250, "necessidade", "alimentacao"), // R$ 100 acima: alta
+        expense(350, "desejo", "lazer"), // R$ 250 acima: alta
+      ],
+    });
+
+    expect(
+      analysis.suggestions.map((s) => [s.priority, s.impactCents]),
+    ).toEqual([
+      ["alta", 250_00], // lazer
+      ["alta", 100_00], // alimentação
+      ["alta", 50_00], // desejos acima de 30%
+      ["media", 40_00], // moradia
+      ["media", 0], // essenciais acima de 50%
+      ["baixa", 0], // pague-se primeiro
+    ]);
+  });
+
+  describe("reserva de emergência", () => {
+    it("soma 6 meses de necessidades e estima o prazo com a sobra", () => {
+      const analysis = analyzeFinances({
+        incomeCents: 5000_00,
+        expenses: [expense(2000, "necessidade"), expense(1000, "desejo")],
+      });
+      // 6 × R$ 2.000 = R$ 12.000, guardando R$ 2.000 por mês.
+      expect(analysis.emergency).toEqual({
+        months: 6,
+        targetCents: 12_000_00,
+        monthsToReach: 6,
+      });
+    });
+
+    it("arredonda o prazo para cima", () => {
+      const analysis = analyzeFinances({
+        incomeCents: 1700_00,
+        expenses: [expense(1000, "necessidade")],
+      });
+      // R$ 6.000 ÷ R$ 700 = 8,57 meses.
+      expect(analysis.emergency.monthsToReach).toBe(9);
+    });
+
+    it("não estima prazo quando não sobra nada", () => {
+      const analysis = analyzeFinances({
+        incomeCents: 1000_00,
+        expenses: [expense(1000, "necessidade")],
+      });
+      expect(analysis.emergency.monthsToReach).toBeNull();
+    });
   });
 
   describe("com a divisão personalizada do usuário", () => {
@@ -65,9 +187,10 @@ describe("analyzeFinances", () => {
         targets: { necessidade: 60, desejo: 20, poupanca: 20 },
       });
       expect(analysis.status.label).toBe("Quase lá");
-      expect(
-        analysis.suggestions.some((s) => s.title.includes("estilo de vida")),
-      ).toBe(true);
+      // R$ 1.250 de desejos − 20% de R$ 5.000.
+      expect(findSuggestion(analysis, "estilo de vida").impactCents).toBe(
+        250_00,
+      );
     });
 
     // Gastos exatamente na meta: 55% não pode virar 55.00000000000001%.

@@ -68,6 +68,8 @@ docker compose --env-file .env.development --profile app up --build
 | `npm run migrations:up`                   | Aplica migrations pendentes                            |
 | `npm run lint` / `npm run lint:fix`       | ESLint                                                 |
 | `npm run format` / `npm run format:check` | Prettier                                               |
+| `npm test`                                | Testes unitários (sem banco)                           |
+| `npm run test:integration`                | Testes com PostgreSQL, em um banco separado            |
 
 ## Estrutura
 

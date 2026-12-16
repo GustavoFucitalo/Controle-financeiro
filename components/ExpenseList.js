@@ -3,17 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api.js";
-import { CATEGORIES, KINDS } from "@/models/categories.js";
-import { formatDateBR } from "@/models/dates.js";
+import { CATEGORIES, KINDS, RECURRENCES } from "@/models/categories.js";
+import { formatDateBR, formatMonthBR, monthOf } from "@/models/dates.js";
+import {
+  installmentNumber,
+  lastInstallmentMonth,
+  MAX_INSTALLMENTS,
+  maxSpentOn,
+  MIN_INSTALLMENTS,
+} from "@/models/installments.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
 
-export default function ExpenseList({ expenses, today }) {
+export default function ExpenseList({ expenses, today, emptyText }) {
   if (expenses.length === 0) {
-    return (
-      <p className="muted empty">
-        Nenhum gasto cadastrado ainda. Adicione o primeiro acima.
-      </p>
-    );
+    return <p className="muted empty">{emptyText}</p>;
   }
 
   return (
@@ -23,6 +26,20 @@ export default function ExpenseList({ expenses, today }) {
       ))}
     </ul>
   );
+}
+
+/** Quando o gasto acontece: dia, início ou em que parcela está. */
+function scheduleText(expense, today) {
+  if (expense.recurrence === "avulso") return formatDateBR(expense.spent_on);
+  if (expense.recurrence === "parcelado") {
+    const number = installmentNumber(expense, monthOf(today));
+    const current =
+      number < 1
+        ? `Começa em ${formatDateBR(expense.spent_on)}`
+        : `Parcela ${number} de ${expense.installments}`;
+    return `${current} · última em ${formatMonthBR(lastInstallmentMonth(expense))}`;
+  }
+  return `Desde ${formatDateBR(expense.spent_on)}`;
 }
 
 function ExpenseItem({ expense, today }) {
@@ -39,6 +56,8 @@ function ExpenseItem({ expense, today }) {
       category: expense.category,
       kind: expense.kind,
       spent_on: expense.spent_on,
+      recurrence: expense.recurrence,
+      installments: expense.installments ?? "",
     });
     setError("");
     setEditing(true);
@@ -58,6 +77,22 @@ function ExpenseItem({ expense, today }) {
     }
   }
 
+  /** O que acontece com o gasto na evolução mensal depois de excluído. */
+  function removalText() {
+    if (expense.recurrence === "avulso") return "O gasto avulso será apagado.";
+    if (expense.spent_on > today) {
+      return "As parcelas ainda não começaram, então nada fica na evolução mensal.";
+    }
+    return "Ele sai da lista e do diagnóstico, mas continua na evolução mensal até hoje.";
+  }
+
+  function changeRecurrence(recurrence) {
+    // Só o parcelado aceita data futura: ao sair dele, volta para hoje.
+    const spent_on =
+      form.spent_on > maxSpentOn(recurrence, today) ? today : form.spent_on;
+    setForm({ ...form, recurrence, spent_on });
+  }
+
   const save = (event) => {
     event.preventDefault();
     run(() =>
@@ -69,9 +104,7 @@ function ExpenseItem({ expense, today }) {
   };
 
   const remove = () => {
-    const ok = confirm(
-      `Excluir "${expense.description}"?\n\nEle sai da lista e do diagnóstico, mas continua na evolução mensal até hoje.`,
-    );
+    const ok = confirm(`Excluir "${expense.description}"?\n\n${removalText()}`);
     if (!ok) return;
     run(() =>
       apiRequest(`/api/v1/expenses/${expense.id}`, { method: "DELETE" }),
@@ -99,10 +132,35 @@ function ExpenseItem({ expense, today }) {
             aria-label="Data do gasto"
             type="date"
             value={form.spent_on}
-            max={today}
+            max={maxSpentOn(form.recurrence, today)}
             onChange={(e) => setForm({ ...form, spent_on: e.target.value })}
             required
           />
+          <select
+            aria-label="Recorrência"
+            value={form.recurrence}
+            onChange={(e) => changeRecurrence(e.target.value)}
+          >
+            {Object.entries(RECURRENCES).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          {form.recurrence === "parcelado" && (
+            <input
+              aria-label="Número de parcelas"
+              type="number"
+              min={MIN_INSTALLMENTS}
+              max={MAX_INSTALLMENTS}
+              placeholder="Parcelas"
+              value={form.installments}
+              onChange={(e) =>
+                setForm({ ...form, installments: e.target.value })
+              }
+              required
+            />
+          )}
           <select
             aria-label="Categoria"
             value={form.category}
@@ -154,11 +212,14 @@ function ExpenseItem({ expense, today }) {
           <span className={`tag ${expense.kind}`}>{KINDS[expense.kind]}</span>
         </span>
         <span className="muted small expense-date">
-          Desde {formatDateBR(expense.spent_on)}
+          {scheduleText(expense, today)}
         </span>
       </div>
       <div className="expense-right">
-        <span className="amount">{formatBRL(expense.amount_cents)}</span>
+        <span className="amount">
+          {expense.installments && `${expense.installments}x `}
+          {formatBRL(expense.amount_cents)}
+        </span>
         <button
           className="btn ghost small"
           onClick={startEdit}
