@@ -59,6 +59,16 @@ export class ConflictError extends AppError {
   }
 }
 
+export class TooManyRequestsError extends AppError {
+  constructor(message, action = "Aguarde um pouco e tente de novo.") {
+    super(message, {
+      statusCode: 429,
+      name: "TooManyRequestsError",
+      action,
+    });
+  }
+}
+
 export class ServiceUnavailableError extends AppError {
   constructor(
     message = "O serviço está temporariamente indisponível.",

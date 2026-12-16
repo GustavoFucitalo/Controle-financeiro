@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { UnauthorizedError } from "./errors.js";
-import { comparePassword } from "./password.js";
+import loginLimit from "./login-limit.js";
+import { comparePassword, DUMMY_HASH } from "./password.js";
 import session, { SESSION_COOKIE } from "./session.js";
 import user from "./user.js";
 
@@ -17,12 +18,18 @@ export async function requireUser() {
   return current;
 }
 
-export async function verifyCredentials(email, password) {
+/** `ip`: de onde vem a tentativa, para limitar quem tenta adivinhar senhas. */
+export async function verifyCredentials(email, password, { ip }) {
+  const attempt = await loginLimit.register({
+    email: String(email ?? "")
+      .trim()
+      .toLowerCase(),
+    ip,
+  });
+
   const found = await user.findByEmailWithPassword(email);
   // Compara mesmo quando o usuário não existe, para não revelar e-mails cadastrados pelo tempo de resposta.
-  const hash =
-    found?.password_hash ??
-    "$2b$04$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvali";
+  const hash = found?.password_hash ?? DUMMY_HASH;
   const valid = await comparePassword(String(password ?? ""), hash);
 
   if (!found || !valid) {
@@ -32,6 +39,7 @@ export async function verifyCredentials(email, password) {
     );
   }
 
+  await loginLimit.clear(attempt);
   const { password_hash: _ignored, ...publicUser } = found;
   return publicUser;
 }

@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { verifyCredentials } from "@/models/authentication.js";
-import { readJson, withErrorHandler } from "@/models/controller.js";
+import { clientIp, readJson, withErrorHandler } from "@/models/controller.js";
 import session, { SESSION_COOKIE, cookieOptions } from "@/models/session.js";
 
 // Login
 export const POST = withErrorHandler(async (request) => {
   const { email, password } = await readJson(request);
-  const authenticated = await verifyCredentials(email, password);
+  const authenticated = await verifyCredentials(email, password, {
+    ip: clientIp(request),
+  });
   const { token, expiresAt } = await session.create(authenticated.id);
 
   const response = NextResponse.json(authenticated, { status: 201 });

@@ -9,3 +9,8 @@ npm-debug.log
 *.pem
 *.key
 *:Zone.Identifier
+
+# Faturas e extratos
+*.csv
+*.ofx
+*.pdf

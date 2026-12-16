@@ -6,6 +6,22 @@ import {
   ValidationError,
 } from "./errors.js";
 
+/**
+ * Registra o erro sem os dados do usuário. A mensagem original fica de fora
+ * porque pode repetir o que foi digitado ou enviado em um arquivo; o código do
+ * erro e o caminho no código bastam para investigar.
+ */
+function logError(error) {
+  const stack = String(error?.stack ?? "")
+    .split("\n")
+    .filter((line) => /^\s+at /.test(line))
+    .join("\n");
+  console.error(
+    `[erro] ${error?.name ?? "Error"} ${error?.code ?? ""}`.trimEnd() +
+      (stack && `\n${stack}`),
+  );
+}
+
 /** Envolve um route handler e converte erros em respostas JSON padronizadas. */
 export function withErrorHandler(handler) {
   return async (request, context) => {
@@ -17,11 +33,11 @@ export function withErrorHandler(handler) {
 
       if (error) {
         // Erros de infraestrutura também vão para o log (ex.: Vercel → Logs).
-        if (error.statusCode >= 500) console.error(rawError);
+        if (error.statusCode >= 500) logError(rawError);
         return NextResponse.json(error.toJSON(), { status: error.statusCode });
       }
 
-      console.error(rawError);
+      logError(rawError);
       return NextResponse.json(
         {
           name: "InternalServerError",
@@ -55,6 +71,8 @@ const INVALID_DATA_CODES = new Set([
   "22001", // texto longo demais
   "22003", // número fora do intervalo
   "22P02", // formato inválido
+  "22P05", // caractere que o banco não aceita
+  "22021", // idem
   "23502", // campo obrigatório vazio
   "23514", // regra de validação do banco
 ]);
@@ -95,8 +113,18 @@ function translate(error) {
 
 export async function readJson(request) {
   try {
-    return await request.json();
+    const body = await request.json();
+    return body !== null && typeof body === "object" ? body : {};
   } catch {
     return {};
   }
+}
+
+/**
+ * IP de quem fez a requisição. Na Vercel este cabeçalho é preenchido pela
+ * plataforma, e o visitante não consegue falsificá-lo.
+ */
+export function clientIp(request) {
+  const forwarded = request.headers.get("x-forwarded-for") ?? "";
+  return forwarded.split(",")[0].trim() || "desconhecido";
 }
