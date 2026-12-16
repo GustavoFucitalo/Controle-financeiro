@@ -83,17 +83,19 @@ public/              manifest, service worker e ícones do PWA
 
 ## API (v1)
 
-| Método         | Rota                         | Descrição                                |
-| -------------- | ---------------------------- | ---------------------------------------- |
-| GET            | `/api/v1/status`             | Saúde do serviço e versão do banco       |
-| POST           | `/api/v1/users`              | Cadastro                                 |
-| POST / DELETE  | `/api/v1/sessions`           | Login / logout                           |
-| GET / PATCH    | `/api/v1/user`               | Dados do usuário / atualizar salário     |
-| DELETE         | `/api/v1/user`               | Apagar a conta e os dados (pede a senha) |
-| GET / POST     | `/api/v1/expenses`           | Listar / criar gasto                     |
-| PATCH / DELETE | `/api/v1/expenses/:id`       | Editar / excluir gasto                   |
-| POST           | `/api/v1/statements/preview` | Ler a fatura do cartão (CSV), sem salvar |
-| POST           | `/api/v1/statements`         | Importar os itens escolhidos da fatura   |
+| Método         | Rota                         | Descrição                                   |
+| -------------- | ---------------------------- | ------------------------------------------- |
+| GET            | `/api/v1/status`             | Saúde do serviço e versão do banco          |
+| POST           | `/api/v1/users`              | Cadastro                                    |
+| POST / DELETE  | `/api/v1/sessions`           | Login / logout                              |
+| GET / PATCH    | `/api/v1/user`               | Dados do usuário / atualizar salário        |
+| DELETE         | `/api/v1/user`               | Apagar a conta e os dados (pede a senha)    |
+| PATCH          | `/api/v1/user/password`      | Trocar a senha e encerrar as outras sessões |
+| GET            | `/api/v1/user/export`        | Baixar os gastos em CSV                     |
+| GET / POST     | `/api/v1/expenses`           | Listar / criar gasto                        |
+| PATCH / DELETE | `/api/v1/expenses/:id`       | Editar / excluir gasto                      |
+| POST           | `/api/v1/statements/preview` | Ler a fatura do cartão (CSV), sem salvar    |
+| POST           | `/api/v1/statements`         | Importar os itens escolhidos da fatura      |
 
 Valores monetários são guardados em **centavos** (inteiros) para evitar erros de arredondamento.
 
@@ -104,6 +106,7 @@ Valores monetários são guardados em **centavos** (inteiros) para evitar erros 
 - Em produção, configure `DATABASE_URL` e as variáveis do Postgres direto no provedor de hospedagem.
 - Senhas de usuários são guardadas com hash bcrypt; sessões usam cookie `httpOnly`, e o banco guarda só o hash do token.
 - O login aceita 10 tentativas por e-mail e IP a cada 15 minutos; o cadastro, 10 por IP.
+- A página `/privacidade` descreve o que é guardado: atualize-a ao guardar um dado novo.
 - Em **Minha conta**, o usuário apaga a conta e todos os dados, confirmando com a senha.
 - A fatura do cartão é lida e descartada: só os gastos confirmados são salvos. Arquivos `.csv`, `.ofx` e `.pdf` não são versionados.
 - Os logs de erro não incluem mensagens nem detalhes com dados do usuário.

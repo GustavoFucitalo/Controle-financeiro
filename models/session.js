@@ -12,6 +12,11 @@ async function create(userId) {
   const token = crypto.randomBytes(48).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
 
+  // Aproveita para apagar as vencidas: não servem para mais nada.
+  await database.query(
+    "DELETE FROM sessions WHERE user_id = $1 AND expires_at <= now()",
+    [userId],
+  );
   await database.query(
     "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
     [hashToken(token), userId, expiresAt],

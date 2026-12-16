@@ -46,7 +46,7 @@ export default function DeleteAccount() {
   }
 
   return (
-    <form className="delete-account" onSubmit={handleSubmit}>
+    <form className="account-form" onSubmit={handleSubmit}>
       <label>
         Digite sua senha para confirmar
         <input

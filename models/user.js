@@ -5,6 +5,23 @@ import { hashPassword } from "./password.js";
 const PUBLIC_FIELDS =
   "id, name, email, monthly_income_cents, budget_needs_percent, budget_wants_percent, budget_savings_percent, created_at, updated_at";
 
+/** Regras de tamanho da senha (72 é o limite do bcrypt). */
+function validatePassword(input) {
+  const rawPassword = String(input ?? "");
+  if (rawPassword.length < 8) {
+    throw new ValidationError(
+      "A senha está curta demais.",
+      `Use pelo menos 8 caracteres (você digitou ${rawPassword.length}).`,
+    );
+  }
+  if (rawPassword.length > 72) {
+    throw new ValidationError(
+      "A senha está longa demais.",
+      `Use no máximo 72 caracteres (você digitou ${rawPassword.length}).`,
+    );
+  }
+}
+
 function validateInput({ name, email, password }) {
   const cleanName = String(name ?? "").trim();
   const cleanEmail = String(email ?? "")
@@ -39,18 +56,7 @@ function validateInput({ name, email, password }) {
       "Confira se ele está no formato nome@exemplo.com, sem espaços.",
     );
   }
-  if (rawPassword.length < 8) {
-    throw new ValidationError(
-      "A senha está curta demais.",
-      `Use pelo menos 8 caracteres (você digitou ${rawPassword.length}).`,
-    );
-  }
-  if (rawPassword.length > 72) {
-    throw new ValidationError(
-      "A senha está longa demais.",
-      `Use no máximo 72 caracteres (você digitou ${rawPassword.length}).`,
-    );
-  }
+  validatePassword(rawPassword);
 
   return { name: cleanName, email: cleanEmail, password: rawPassword };
 }
@@ -108,6 +114,16 @@ async function updateBudget(userId, budget) {
   return result.rows[0];
 }
 
+/** Grava a senha e encerra todas as sessões, em uma única instrução. */
+async function updatePassword(userId, password) {
+  const passwordHash = await hashPassword(String(password));
+  await database.query(
+    `WITH closed AS (DELETE FROM sessions WHERE user_id = $1)
+     UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1`,
+    [userId, passwordHash],
+  );
+}
+
 /** Gastos, histórico e sessões vão junto (ON DELETE CASCADE). */
 async function remove(userId) {
   await database.query("DELETE FROM users WHERE id = $1", [userId]);
@@ -118,6 +134,8 @@ const user = {
   findByEmailWithPassword,
   updateIncome,
   updateBudget,
+  validatePassword,
+  updatePassword,
   remove,
   PUBLIC_FIELDS,
 };

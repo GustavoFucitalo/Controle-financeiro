@@ -211,6 +211,22 @@ async function listHistoryByUser(userId) {
   return result.rows;
 }
 
+/** Tudo o que há sobre os gastos do usuário, para ele baixar. */
+async function listForExport(userId) {
+  const [history, details] = await Promise.all([
+    listHistoryByUser(userId),
+    database.query(
+      `SELECT id, description, category, kind FROM expenses WHERE user_id = $1`,
+      [userId],
+    ),
+  ]);
+  const detailsById = new Map(details.rows.map((row) => [row.id, row]));
+  return history
+    .filter((item) => detailsById.has(item.id))
+    .map((item) => ({ ...item, ...detailsById.get(item.id) }))
+    .sort((a, b) => b.spent_on.localeCompare(a.spent_on));
+}
+
 async function create(userId, input) {
   const data = validate(input);
   // Uma única instrução: o gasto e o primeiro valor do histórico entram juntos.
@@ -346,6 +362,7 @@ const expense = {
   listUpcomingByUser,
   listActiveByUser,
   listHistoryByUser,
+  listForExport,
   create,
   createMany,
   update,

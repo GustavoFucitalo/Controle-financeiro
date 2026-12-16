@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import attemptLimit from "./attempt-limit.js";
-import { UnauthorizedError } from "./errors.js";
+import { UnauthorizedError, ValidationError } from "./errors.js";
 import { comparePassword, DUMMY_HASH } from "./password.js";
 import session, { SESSION_COOKIE } from "./session.js";
 import user from "./user.js";
@@ -45,18 +45,48 @@ export async function verifyCredentials(email, password, { ip }) {
 }
 
 /**
- * Apaga a conta e todos os dados dela. Pede a senha de novo: uma sessão aberta
- * em outro aparelho não basta.
+ * Pede a senha de novo antes de uma ação delicada: uma sessão esquecida aberta
+ * não basta para ela.
  */
-export async function deleteAccount(current, password, { ip }) {
+async function confirmPassword(current, password, { ip, action }) {
   try {
     await verifyCredentials(current.email, password, { ip });
   } catch (error) {
     if (!(error instanceof UnauthorizedError)) throw error;
-    throw new UnauthorizedError(
-      "Senha incorreta.",
-      "Sua conta não foi apagada. Confira a senha e tente de novo.",
+    throw new UnauthorizedError("Senha incorreta.", action);
+  }
+}
+
+/** Apaga a conta e todos os dados dela. */
+export async function deleteAccount(current, password, { ip }) {
+  await confirmPassword(current, password, {
+    ip,
+    action: "Sua conta não foi apagada. Confira a senha e tente de novo.",
+  });
+  await user.remove(current.id);
+}
+
+/**
+ * Troca a senha e encerra todas as sessões, para desconectar quem tenha entrado
+ * com a antiga. Devolve uma sessão nova para quem fez a troca.
+ */
+export async function changePassword(
+  current,
+  { current_password, new_password },
+  { ip },
+) {
+  // Valida antes: um erro na senha nova não gasta uma tentativa.
+  user.validatePassword(new_password);
+  await confirmPassword(current, current_password, {
+    ip,
+    action: "Confira a senha atual e tente de novo.",
+  });
+  if (new_password === current_password) {
+    throw new ValidationError(
+      "A senha nova é igual à atual.",
+      "Escolha uma senha diferente.",
     );
   }
-  await user.remove(current.id);
+  await user.updatePassword(current.id, new_password);
+  return session.create(current.id);
 }

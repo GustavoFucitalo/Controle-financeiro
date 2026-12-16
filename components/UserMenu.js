@@ -72,6 +72,9 @@ export default function UserMenu({ name }) {
         <Link href="/conta" onClick={close}>
           Minha conta
         </Link>
+        <Link href="/privacidade" onClick={close}>
+          Privacidade
+        </Link>
         <button type="button" onClick={logout}>
           Sair
         </button>
