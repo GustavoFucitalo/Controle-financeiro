@@ -22,12 +22,12 @@ function validatePassword(input) {
   }
 }
 
-function validateInput({ name, email, password }) {
+/** Confere nome e e-mail e devolve os dois limpos. */
+function validateProfile({ name, email }) {
   const cleanName = String(name ?? "").trim();
   const cleanEmail = String(email ?? "")
     .trim()
     .toLowerCase();
-  const rawPassword = String(password ?? "");
 
   if (cleanName.length < 2) {
     throw new ValidationError(
@@ -56,9 +56,13 @@ function validateInput({ name, email, password }) {
       "Confira se ele está no formato nome@exemplo.com, sem espaços.",
     );
   }
-  validatePassword(rawPassword);
+  return { name: cleanName, email: cleanEmail };
+}
 
-  return { name: cleanName, email: cleanEmail, password: rawPassword };
+function validateInput(input) {
+  const profile = validateProfile(input);
+  validatePassword(input.password);
+  return { ...profile, password: String(input.password) };
 }
 
 async function create(input) {
@@ -93,6 +97,24 @@ async function findByEmailWithPassword(email) {
     ],
   );
   return result.rows[0] ?? null;
+}
+
+/** `profile` já validado por validateProfile. */
+async function updateProfile(userId, { name, email }) {
+  try {
+    const result = await database.query(
+      `UPDATE users SET name = $2, email = $3, updated_at = now() WHERE id = $1 RETURNING ${PUBLIC_FIELDS}`,
+      [userId, name, email],
+    );
+    return result.rows[0];
+  } catch (error) {
+    // O banco não aceita dois usuários com o mesmo e-mail.
+    if (error.code !== "23505") throw error;
+    throw new ConflictError(
+      "Este e-mail já está em uso.",
+      "Seus dados não foram alterados. Escolha outro e-mail.",
+    );
+  }
 }
 
 async function updateIncome(userId, incomeCents) {
@@ -132,6 +154,8 @@ async function remove(userId) {
 const user = {
   create,
   findByEmailWithPassword,
+  validateProfile,
+  updateProfile,
   updateIncome,
   updateBudget,
   validatePassword,

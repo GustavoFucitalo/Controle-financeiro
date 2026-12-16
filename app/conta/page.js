@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import ChangePassword from "@/components/ChangePassword.js";
 import DeleteAccount from "@/components/DeleteAccount.js";
+import EditProfile from "@/components/EditProfile.js";
 import Topbar from "@/components/Topbar.js";
 import { getCurrentUser } from "@/models/authentication.js";
 import { formatDateBR, toLocalISODate } from "@/models/dates.js";
@@ -18,14 +19,10 @@ export default async function ContaPage() {
       <main className="dashboard account">
         <section className="card">
           <h2>Minha conta</h2>
-          <dl className="account-data">
-            <dt>Nome</dt>
-            <dd>{user.name}</dd>
-            <dt>E-mail</dt>
-            <dd>{user.email}</dd>
-            <dt>Conta criada em</dt>
-            <dd>{formatDateBR(toLocalISODate(user.created_at))}</dd>
-          </dl>
+          <p className="muted">
+            Conta criada em {formatDateBR(toLocalISODate(user.created_at))}
+          </p>
+          <EditProfile name={user.name} email={user.email} />
         </section>
 
         <section className="card">
