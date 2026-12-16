@@ -9,13 +9,29 @@ const SERIES = {
 };
 
 const REVALIDATE_SECONDS = 60 * 60 * 6; // atualiza a cada 6 horas
+const TIMEOUT_MS = 4000;
+const RETRY_AFTER_MS = 5 * 60 * 1000;
+
+/**
+ * Quando cada série falhou pela última vez. Sem isso, com o Banco Central fora
+ * do ar, toda visita e todo gasto salvo esperariam o tempo limite de novo.
+ */
+const failedAt = new Map();
 
 async function fetchSeries(code) {
+  if (Date.now() - failedAt.get(code) < RETRY_AFTER_MS) return null;
+  const result = await requestSeries(code);
+  if (result) failedAt.delete(code);
+  else failedAt.set(code, Date.now());
+  return result;
+}
+
+async function requestSeries(code) {
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados/ultimos/1?formato=json`;
   try {
     const response = await fetch(url, {
       next: { revalidate: REVALIDATE_SECONDS },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { Accept: "application/json" },
     });
     if (!response.ok) return null;
