@@ -1,13 +1,15 @@
 // Service worker mínimo: permite instalar o app (PWA) e mostra uma página
 // simples quando não há internet. Dados financeiros NUNCA são guardados em cache.
-const CACHE = "fucitalo-shell-v2";
+// Ao trocar um ícone, troque também o nome do arquivo: o Chrome e o Edge só
+// atualizam o app já instalado quando o endereço do ícone muda.
+const CACHE = "fucitalo-shell-v3";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll([OFFLINE_URL, "/icons/icon-192.png"])),
+      .then((cache) => cache.addAll([OFFLINE_URL, "/icons/fucitalo-192.png"])),
   );
   self.skipWaiting();
 });
