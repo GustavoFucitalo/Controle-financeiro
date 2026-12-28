@@ -7,6 +7,7 @@ import { CATEGORIES } from "@/models/categories.js";
 import { formatDateBR, formatMonthBR } from "@/models/dates.js";
 import { formatBRL } from "@/models/money.js";
 import { MAX_STATEMENT_CHARS } from "@/models/statement.js";
+import DateField from "./DateField.js";
 
 const IGNORED_TEXTS = {
   imported: "Já importado",
@@ -117,19 +118,16 @@ export default function StatementImport() {
           Arquivo da fatura
           <input type="file" accept=".csv,text/csv" onChange={handleFile} />
         </label>
-        <label>
-          Vencimento da fatura
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => {
-              setDueDate(e.target.value);
-              // As parcelas são calculadas a partir do vencimento.
-              setItems(null);
-            }}
-            required
-          />
-        </label>
+        <DateField
+          label="Vencimento da fatura"
+          type="date"
+          value={dueDate}
+          onChange={(date) => {
+            setDueDate(date);
+            // As parcelas são calculadas a partir do vencimento.
+            setItems(null);
+          }}
+        />
         <button className="btn primary" disabled={pending || !content}>
           {pending && !items ? "Lendo..." : "Revisar gastos"}
         </button>

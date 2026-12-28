@@ -13,6 +13,7 @@ import {
   MIN_INSTALLMENTS,
 } from "@/models/installments.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
+import DateField from "./DateField.js";
 import { CategoryIcon } from "./Icon.js";
 
 /** `month`: o mês mostrado, para dizer em que parcela cada compra está. */
@@ -136,13 +137,13 @@ function ExpenseItem({ expense, today, month }) {
             onChange={(e) => setForm({ ...form, amount: e.target.value })}
             required
           />
-          <input
-            aria-label="Data do gasto"
+          <DateField
+            label="Data do gasto"
+            hideLabel
             type="date"
             value={form.spent_on}
             max={maxSpentOn(form.recurrence, today)}
-            onChange={(e) => setForm({ ...form, spent_on: e.target.value })}
-            required
+            onChange={(date) => setForm({ ...form, spent_on: date })}
           />
           <select
             aria-label="Recorrência"

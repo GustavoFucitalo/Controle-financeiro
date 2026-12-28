@@ -11,6 +11,7 @@ import {
   maxSpentOn,
   MIN_INSTALLMENTS,
 } from "@/models/installments.js";
+import DateField from "./DateField.js";
 
 /** Textos do formulário para cada recorrência. */
 const FIELD_TEXTS = {
@@ -159,16 +160,13 @@ export default function ExpenseForm({ today, shownMonth }) {
           />
         </label>
       )}
-      <label>
-        {texts.date}
-        <input
-          type="date"
-          value={form.spent_on}
-          max={maxSpentOn(form.recurrence, today)}
-          onChange={(e) => update("spent_on", e.target.value)}
-          required
-        />
-      </label>
+      <DateField
+        label={texts.date}
+        type="date"
+        value={form.spent_on}
+        max={maxSpentOn(form.recurrence, today)}
+        onChange={(date) => update("spent_on", date)}
+      />
       <label>
         Categoria
         <select

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { apiRequest } from "@/lib/api.js";
 import { formatMonthBR } from "@/models/dates.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
+import DateField from "./DateField.js";
 
 const PATH = "/api/v1/extra-incomes";
 
@@ -152,19 +153,26 @@ function ExtraIncomeForm({
         Valor por mês (R$)
         <input inputMode="decimal" placeholder="0,00" {...field("amount")} />
       </label>
-      <label>
-        Primeiro mês
-        <input type="month" placeholder="AAAA-MM" {...field("start_month")} />
-      </label>
-      <label>
-        Último mês
-        <input
-          type="month"
-          placeholder="AAAA-MM"
-          min={form.start_month}
-          {...field("end_month")}
-        />
-      </label>
+      <DateField
+        label="Primeiro mês"
+        type="month"
+        value={form.start_month}
+        onChange={(start) =>
+          setForm({
+            ...form,
+            start_month: start,
+            // O último mês nunca fica antes do primeiro.
+            end_month: form.end_month < start ? start : form.end_month,
+          })
+        }
+      />
+      <DateField
+        label="Último mês"
+        type="month"
+        min={form.start_month}
+        value={form.end_month}
+        onChange={(end) => setForm({ ...form, end_month: end })}
+      />
       <div className="actions">
         <button className="btn primary small" disabled={pending}>
           {pending ? "Salvando..." : submitText}
