@@ -38,7 +38,11 @@ export default function Alerts({ alerts }) {
           <p className="muted">Tudo certo por aqui. Nenhum aviso.</p>
         )}
         {alerts.map((a) => (
-          <Link key={a.title} href={a.href}>
+          <Link
+            key={a.title}
+            href={a.href}
+            onClick={() => ref.current?.removeAttribute("open")}
+          >
             <strong>{a.title}</strong>
             <span className="muted small">{a.detail}</span>
           </Link>

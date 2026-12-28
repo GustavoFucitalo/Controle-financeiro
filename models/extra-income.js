@@ -2,6 +2,7 @@ import database from "@/infra/database.js";
 import { isValidMonth } from "./dates.js";
 import { NotFoundError, ValidationError } from "./errors.js";
 import { parseToCents } from "./money.js";
+import { isUuid } from "./uuid.js";
 
 /** Renda temporária: soma à renda fixa do primeiro ao último mês informado. */
 
@@ -62,11 +63,8 @@ async function create(userId, input) {
   return result.rows[0];
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 async function remove(userId, id) {
-  const result = UUID_RE.test(String(id))
+  const result = isUuid(id)
     ? await database.query(
         "DELETE FROM extra_incomes WHERE id = $1 AND user_id = $2",
         [id, userId],

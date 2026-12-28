@@ -1,4 +1,5 @@
 import Alerts from "./Alerts.js";
+import DayRefresh from "./DayRefresh.js";
 import Icon from "./Icon.js";
 import Logo from "./Logo.js";
 import MonthPicker from "./MonthPicker.js";
@@ -19,6 +20,7 @@ export default function AppShell({
   return (
     <div className="shell">
       <Sidebar />
+      {panel && <DayRefresh today={panel.today} />}
       <div className="shell-main">
         <div className="mobile-brand">
           <Logo />

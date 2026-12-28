@@ -27,14 +27,22 @@ export class ValidationError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(
-    message = "Você precisa estar autenticado.",
-    action = "Faça login para continuar.",
-  ) {
+  constructor(message, action) {
     super(message, {
       statusCode: 401,
       name: "UnauthorizedError",
       action,
+    });
+  }
+}
+
+/** Não há sessão válida: o navegador leva a pessoa ao login (ver lib/api.js). */
+export class SessionExpiredError extends AppError {
+  constructor() {
+    super("Você precisa estar autenticado.", {
+      statusCode: 401,
+      name: "SessionExpiredError",
+      action: "Faça login para continuar.",
     });
   }
 }

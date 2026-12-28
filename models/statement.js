@@ -167,6 +167,16 @@ const matchesOneOff = (item, expense) =>
 export function classifyItems({ items, dueDate, expenses }) {
   const occurrences = new Map();
   const claimed = new Set();
+  // Consultas por loja e por importação, feitas uma vez: com muitos gastos,
+  // procurar em todos a cada item da fatura demorava segundos.
+  const byName = new Map();
+  const byImportKey = new Map();
+  for (const e of expenses) {
+    const name = normalizeName(e.description);
+    // O primeiro é o mais recente.
+    if (!byName.has(name)) byName.set(name, e);
+    if (e.import_key) byImportKey.set(e.import_key, e);
+  }
   const claim = (predicate) => {
     const found = expenses.find((e) => !claimed.has(e.id) && predicate(e));
     if (found) claimed.add(found.id);
@@ -193,8 +203,7 @@ export function classifyItems({ items, dueDate, expenses }) {
     item.key = `${base}|${occurrence}`;
 
     // A correção que o usuário fez antes nesta loja vale mais que a sugestão.
-    const name = normalizeName(item.description);
-    const known = expenses.find((e) => normalizeName(e.description) === name);
+    const known = byName.get(normalizeName(item.description));
     item.category = known?.category ?? suggestCategory(item.description);
     item.kind = known?.kind ?? CATEGORIES[item.category].kind;
     return item;
@@ -206,7 +215,8 @@ export function classifyItems({ items, dueDate, expenses }) {
       item.status = /^pagamento\b/i.test(item.description)
         ? "payment"
         : "refund";
-    } else if (claim((e) => e.import_key === item.key)) {
+    } else if (byImportKey.has(item.key)) {
+      claimed.add(byImportKey.get(item.key).id);
       item.status = "imported";
     }
   }

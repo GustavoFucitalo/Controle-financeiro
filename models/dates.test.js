@@ -45,6 +45,8 @@ describe("meses", () => {
     expect(isValidMonth("2026-13")).toBe(false);
     expect(isValidMonth("2026-1")).toBe(false);
     expect(isValidMonth("1899-12")).toBe(false);
+    expect(isValidMonth("2199-12")).toBe(true);
+    expect(isValidMonth("9999-12")).toBe(false);
     expect(isValidMonth(undefined)).toBe(false);
   });
 

@@ -16,6 +16,10 @@ export default function Projection({ projection }) {
   if (months.every((m) => m.incomeCents === 0)) return null;
 
   const firstShort = months.find((m) => m.balanceCents < 0);
+  // Só é "a partir de" se a falta continua até o fim; senão, é um mês ou outro.
+  const keepsShort =
+    firstShort &&
+    months.slice(months.indexOf(firstShort)).every((m) => m.balanceCents < 0);
   const periods = groupByBalance(months);
   const withYear =
     months[0].month.slice(0, 4) !== months.at(-1).month.slice(0, 4);
@@ -25,7 +29,7 @@ export default function Projection({ projection }) {
     <section className="card">
       <h2>
         {firstShort
-          ? `A partir de ${formatMonthBR(firstShort.month)}, vai faltar dinheiro`
+          ? `${keepsShort ? "A partir de" : "Em"} ${formatMonthBR(firstShort.month)}, vai faltar dinheiro`
           : `Sua renda cobre os próximos ${months.length} meses`}
       </h2>
       <p className="muted">

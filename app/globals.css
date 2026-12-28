@@ -1425,6 +1425,18 @@ select:focus {
 .nav-item:hover {
   color: var(--text);
 }
+.nav-icon {
+  display: inline-flex;
+}
+/* O atraso evita piscar quando a página chega rápido. */
+.nav-icon.pending {
+  animation: nav-pending 0.9s ease-in-out 0.15s infinite alternate;
+}
+@keyframes nav-pending {
+  to {
+    opacity: 0.25;
+  }
+}
 .nav-item:focus-visible,
 .alerts summary:focus-visible {
   outline: 2px solid var(--primary);

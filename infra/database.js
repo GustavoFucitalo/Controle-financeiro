@@ -10,6 +10,13 @@ function createPool() {
   const pool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,
     max: 10,
+    // Banco fora do ar: responde com erro em vez de deixar a página esperando.
+    connectionTimeoutMillis: 10_000,
+  });
+  // O banco pode derrubar uma conexão parada (reinício, hibernação). O pool já a
+  // descarta; sem este aviso, o erro ficaria sem tratamento e iria inteiro ao log.
+  pool.on("error", (error) => {
+    console.error(`[banco] conexão perdida ${error.code ?? ""}`.trimEnd());
   });
 
   // BIGINT (valores em centavos) volta como string por padrão; convertemos para Number.

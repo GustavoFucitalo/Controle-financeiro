@@ -1,6 +1,10 @@
 import { cookies } from "next/headers";
 import attemptLimit from "./attempt-limit.js";
-import { UnauthorizedError, ValidationError } from "./errors.js";
+import {
+  SessionExpiredError,
+  UnauthorizedError,
+  ValidationError,
+} from "./errors.js";
 import { comparePassword, DUMMY_HASH } from "./password.js";
 import session, { SESSION_COOKIE } from "./session.js";
 import user from "./user.js";
@@ -14,7 +18,7 @@ export async function getCurrentUser() {
 
 export async function requireUser() {
   const current = await getCurrentUser();
-  if (!current) throw new UnauthorizedError();
+  if (!current) throw new SessionExpiredError();
   return current;
 }
 

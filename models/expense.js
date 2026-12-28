@@ -15,6 +15,7 @@ import {
   validateInstallments,
 } from "./installments.js";
 import { parseToCents } from "./money.js";
+import { isUuid } from "./uuid.js";
 
 const FIELDS = `id, description, amount_cents, category, kind, recurrence, installments,
   to_char(spent_on, 'YYYY-MM-DD') AS spent_on,
@@ -349,12 +350,8 @@ async function remove(userId, id) {
   if (result.rowCount === 0) throw new NotFoundError("Gasto não encontrado.");
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function assertUuid(id) {
-  if (!UUID_RE.test(String(id)))
-    throw new NotFoundError("Gasto não encontrado.");
+  if (!isUuid(id)) throw new NotFoundError("Gasto não encontrado.");
 }
 
 const expense = {

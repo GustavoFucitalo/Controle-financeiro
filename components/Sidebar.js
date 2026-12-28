@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { apiRequest } from "@/lib/api.js";
@@ -28,6 +28,16 @@ const PAGES = [
   { href: "/conta", label: "Configurações", icon: "gear" },
 ];
 
+/** Ícone que pulsa enquanto a página clicada não chega (conexão lenta). */
+function NavIcon({ name }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span className={pending ? "nav-icon pending" : "nav-icon"}>
+      <Icon name={name} />
+    </span>
+  );
+}
+
 /** Menu das páginas de quem está logado: lateral, ou embaixo no celular. */
 export default function Sidebar() {
   const pathname = usePathname();
@@ -43,7 +53,13 @@ export default function Sidebar() {
   const hint = (label) => (collapsed ? label : undefined);
 
   async function logout() {
-    await apiRequest("/api/v1/sessions", { method: "DELETE" }).catch(() => {});
+    try {
+      await apiRequest("/api/v1/sessions", { method: "DELETE" });
+    } catch (err) {
+      // Sem resposta do servidor, a sessão continua aberta: é preciso avisar.
+      alert(`Você ainda não saiu. ${err.message}`);
+      return;
+    }
     router.replace("/login");
     router.refresh();
   }
@@ -62,7 +78,7 @@ export default function Sidebar() {
       aria-current={pathname === href ? "page" : undefined}
       onClick={() => setOpen(false)}
     >
-      <Icon name={icon} />
+      <NavIcon name={icon} />
       <span className="nav-label">{label}</span>
     </Link>
   );

@@ -43,7 +43,14 @@ export default function IncomeForm({ initialValue }) {
       <button className="btn primary" disabled={pending}>
         {pending ? "Salvando..." : "Salvar"}
       </button>
-      {message.text && <p className={message.type}>{message.text}</p>}
+      {message.text && (
+        <p
+          className={message.type}
+          role={message.type === "error" ? "alert" : "status"}
+        >
+          {message.text}
+        </p>
+      )}
     </form>
   );
 }

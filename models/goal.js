@@ -2,13 +2,11 @@ import database from "@/infra/database.js";
 import { NotFoundError, ValidationError } from "./errors.js";
 import { GOAL_KINDS } from "./goal-kinds.js";
 import { parseToCents } from "./money.js";
+import { isUuid } from "./uuid.js";
 
 /** Metas: quanto o usuário quer juntar e quanto já juntou. */
 
 const FIELDS = "id, name, kind, target_cents, saved_cents";
-
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function validate(input) {
   const name = String(input.name ?? "")
@@ -34,8 +32,7 @@ function validate(input) {
 }
 
 function assertUuid(id) {
-  if (!UUID_RE.test(String(id)))
-    throw new NotFoundError("Meta não encontrada.");
+  if (!isUuid(id)) throw new NotFoundError("Meta não encontrada.");
 }
 
 async function listByUser(userId) {

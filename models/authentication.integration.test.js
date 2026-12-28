@@ -397,6 +397,15 @@ describe("sessão", () => {
   });
 });
 
+describe("tamanho da senha", () => {
+  it("conta bytes: o bcrypt ignoraria o fim de uma senha com acentos", () => {
+    expect(() => user.validatePassword("a".repeat(72))).not.toThrow();
+    expect(() => user.validatePassword("á".repeat(40))).toThrow(
+      "A senha está longa demais.",
+    );
+  });
+});
+
 describe("erros do banco", () => {
   it("não levam os dados da linha", async () => {
     const error = await database

@@ -124,6 +124,7 @@ function ExpenseItem({ expense, today, month }) {
         <form className="expense-form" onSubmit={save}>
           <input
             aria-label="Descrição"
+            maxLength={120}
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             required
@@ -210,7 +211,11 @@ function ExpenseItem({ expense, today, month }) {
               Excluir
             </button>
           </div>
-          {error && <p className="error span-all">{error}</p>}
+          {error && (
+            <p className="error span-all" role="alert">
+              {error}
+            </p>
+          )}
         </form>
       </li>
     );

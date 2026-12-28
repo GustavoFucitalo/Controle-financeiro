@@ -69,7 +69,8 @@ export default async function TransacoesPage({ searchParams }) {
         <div className="expense-actions">
           <details className="disclosure">
             <summary className="btn primary">Adicionar gasto</summary>
-            <ExpenseForm today={today} shownMonth={month} />
+            {/* `key`: em um novo dia, a data do formulário volta a ser hoje. */}
+            <ExpenseForm key={today} today={today} shownMonth={month} />
           </details>
           <StatementImport />
         </div>
