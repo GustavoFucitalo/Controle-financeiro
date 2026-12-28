@@ -31,10 +31,17 @@
   /* Largura máxima do conteúdo: preenche até um monitor de 1920px. */
   --page: 112rem;
   --shadow: none;
-  /* Fontes que já vêm no sistema: nada é baixado de fora. */
-  --mono:
-    "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "Roboto Mono",
-    "DejaVu Sans Mono", monospace;
+  /* A fonte fica no app (app/layout.js); as outras são reserva. */
+  --font: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+  /* Os únicos tamanhos de texto. O `cqi` mede o card em volta: o texto acompanha
+     o espaço que tem, sem passar dos limites. */
+  --text-xs: 0.75rem;
+  --text-sm: clamp(0.8125rem, 0.78rem + 0.25cqi, 0.875rem);
+  --text-md: clamp(0.9375rem, 0.86rem + 0.6cqi, 1rem);
+  --text-lg: clamp(1rem, 0.9rem + 0.6cqi, 1.2rem);
+  --text-xl: clamp(1.25rem, 1rem + 1cqi, 1.625rem);
+  /* Número de destaque: `--chars` letras em uma linha só. */
+  --text-num: clamp(0.75rem, calc(155cqi / var(--chars, 12)), 1.875rem);
   color-scheme: dark;
 }
 
@@ -51,17 +58,18 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family:
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    Roboto,
-    sans-serif;
+  font-family: var(--font);
   line-height: 1.5;
 }
 
 a {
   color: var(--primary);
+}
+h1,
+h2,
+h3,
+strong {
+  font-weight: 500;
 }
 h1,
 h2,
@@ -71,10 +79,10 @@ h3 {
 }
 /* Início de cada seção do painel. */
 h2 {
-  font-size: 1.6rem;
+  font-size: var(--text-xl);
 }
 h3 {
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   margin-top: 1.5rem;
 }
 p {
@@ -85,7 +93,7 @@ p {
   color: var(--muted);
 }
 .small {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .center {
   text-align: center;
@@ -98,15 +106,15 @@ p {
 }
 .error {
   color: var(--negative);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .success {
   color: var(--positive);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .warning {
   color: var(--warning);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .card {
@@ -117,11 +125,16 @@ p {
   box-shadow: var(--shadow);
 }
 
+/* Os textos do card se medem por ele. */
+:where(.dashboard) .card {
+  container-type: inline-size;
+}
+
 label {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
   font-weight: 500;
 }
@@ -144,7 +157,7 @@ select:focus {
 
 .btn {
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   border: 1px solid transparent;
   border-radius: var(--radius);
   padding: 0.6rem 1rem;
@@ -191,11 +204,11 @@ select:focus {
 }
 .btn.small {
   padding: 0.3rem 0.65rem;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .btn.big {
   padding: 0.85rem 1.4rem;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .btn.install {
   background: var(--text);
@@ -225,7 +238,7 @@ select:focus {
   margin-top: 1.5rem;
 }
 .lead {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   color: var(--muted);
 }
 .landing-actions {
@@ -268,7 +281,7 @@ select:focus {
   max-width: 46rem;
 }
 .privacy h2 {
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   margin: 1.5rem 0 0.5rem;
 }
 .privacy li {
@@ -350,7 +363,7 @@ select:focus {
   gap: 0.5rem;
 }
 .amount {
-  font-weight: 700;
+  font-weight: 500;
   min-width: 110px;
   text-align: right;
 }
@@ -359,7 +372,7 @@ select:focus {
   gap: 0.5rem;
 }
 .tag {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   padding: 0.1rem 0.5rem;
   border-radius: var(--radius);
   background: var(--bg);
@@ -380,7 +393,7 @@ select:focus {
 .bar-head {
   display: flex;
   justify-content: space-between;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   margin-bottom: 0.3rem;
   gap: 1rem;
 }
@@ -431,7 +444,7 @@ select:focus {
   width: 100%;
   border-collapse: collapse;
   margin-top: 1rem;
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
 }
 .table th,
 .table td {
@@ -441,8 +454,8 @@ select:focus {
 }
 .table th {
   color: var(--muted);
-  font-weight: 600;
-  font-size: 0.8rem;
+  font-weight: 500;
+  font-size: var(--text-sm);
   text-transform: uppercase;
 }
 .suggestions {
@@ -469,7 +482,7 @@ select:focus {
 }
 .suggestion p {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
 }
 /* Reserva espaço enquanto as taxas chegam, para a página pular menos. */
 .investments-loading {
@@ -490,7 +503,7 @@ select:focus {
   flex-direction: column;
 }
 .rate strong {
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
 }
 
 .steps {
@@ -521,7 +534,7 @@ select:focus {
   align-items: flex-start;
 }
 .rate-label {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--primary);
 }
 .product dl {
@@ -529,7 +542,7 @@ select:focus {
   grid-template-columns: auto 1fr;
   gap: 0.15rem 0.6rem;
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 .product dt {
   color: var(--muted);
@@ -540,7 +553,7 @@ select:focus {
 
 .disclaimer {
   margin-top: 1.25rem;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--muted);
   border-top: 1px solid var(--border);
   padding-top: 0.9rem;
@@ -560,7 +573,7 @@ select:focus {
     grid-template-columns: 1fr;
   }
   .table {
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
   }
   .dashboard {
     padding: 1rem 0.75rem 4rem;
@@ -617,6 +630,7 @@ select:focus {
   gap: 1rem;
 }
 .budget-part {
+  container-type: inline-size;
   display: grid;
   gap: 0.9rem;
   min-width: 0;
@@ -658,7 +672,7 @@ select:focus {
   gap: 0.5rem;
 }
 .budget-value strong {
-  font-size: 2rem;
+  font-size: var(--text-num);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
@@ -671,7 +685,7 @@ select:focus {
   height: 2.5rem;
   color: var(--text);
   font: inherit;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   line-height: 1;
   background: var(--raised);
   border: 1px solid var(--border);
@@ -760,7 +774,7 @@ select:focus {
   padding: 0.5rem 0.85rem;
   color: var(--text);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   background: var(--raised);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -797,7 +811,7 @@ select:focus {
 .extra-incomes summary {
   cursor: pointer;
   width: fit-content;
-  font-weight: 600;
+  font-weight: 500;
 }
 .extra-income-form {
   display: grid;
@@ -834,8 +848,8 @@ select:focus {
 }
 .segmented button {
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--muted);
   background: transparent;
   border: 0;
@@ -863,11 +877,11 @@ select:focus {
   flex-wrap: wrap;
 }
 .trend-total {
-  font-size: 1.5rem;
+  font-size: var(--text-num);
 }
 .trend-change {
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 .trend-empty {
   padding: 2.5rem 0;
@@ -887,7 +901,7 @@ select:focus {
 .trend-y span,
 .trend-x span {
   position: absolute;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   color: var(--muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1033,7 +1047,7 @@ select:focus {
 }
 .statement-items select {
   padding: 0.4rem 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .statement-items .amount {
   text-align: right;
@@ -1053,8 +1067,8 @@ select:focus {
 }
 .statement-type {
   color: var(--recurrence-color);
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 .statement-ignored summary {
   cursor: pointer;
@@ -1156,7 +1170,7 @@ select:focus {
   .trend .segmented button {
     flex: 1 1 auto;
     padding: 0.45rem 0.2rem;
-    font-size: 0.78rem;
+    font-size: var(--text-xs);
   }
   /* Fixo, parcelado e avulso: um embaixo do outro, fáceis de tocar. */
   .recurrence-toggle {
@@ -1168,7 +1182,7 @@ select:focus {
   }
   .recurrence-toggle button {
     min-height: 2.75rem;
-    font-size: 0.95rem;
+    font-size: var(--text-md);
   }
   /* Eixo X com só 3 datas (início, meio e fim) para não sobrepor. */
   .trend-x span:not(.first):not(.last):not(:nth-child(3)) {
@@ -1183,7 +1197,7 @@ select:focus {
   gap: 1.25rem;
 }
 .dashboard h2 {
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   margin-bottom: 0.35rem;
 }
 .dashboard .card {
@@ -1191,11 +1205,11 @@ select:focus {
   box-shadow: none;
 }
 .label {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .table th {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   text-transform: none;
 }
 
@@ -1272,7 +1286,7 @@ select:focus {
 }
 .period-value {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   text-align: right;
 }
 .periods-note {
@@ -1291,7 +1305,7 @@ select:focus {
   background: none;
 }
 .dashboard .group-head h3 {
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   color: var(--text);
 }
 .group-toggle::after {
@@ -1308,7 +1322,7 @@ select:focus {
   border-top: 0;
 }
 .expense-item strong {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* O item sob o mouse (ou com o foco do teclado) acende na sua cor: um contorno
@@ -1446,8 +1460,8 @@ select:focus {
 }
 .brand-name {
   line-height: 1.35;
-  font-size: 1.45rem;
-  font-weight: 700;
+  font-size: var(--text-xl);
+  font-weight: 500;
   letter-spacing: -0.02em;
 }
 .brand-dot {
@@ -1455,7 +1469,7 @@ select:focus {
 }
 .brand-sub {
   line-height: 1.35;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   letter-spacing: 0.22em;
   color: var(--muted);
 }
@@ -1556,7 +1570,7 @@ select:focus {
   outline-offset: -2px;
 }
 .nav-item[aria-current] {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text);
   background: color-mix(in srgb, var(--primary) 13%, transparent);
   box-shadow: inset 3px 0 var(--primary);
@@ -1579,7 +1593,7 @@ select:focus {
 }
 .page-title h1 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
 }
 .page-title p {
   margin: 0.15rem 0 0;
@@ -1692,7 +1706,7 @@ select:focus {
   color: var(--muted);
 }
 .more-link {
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   color: var(--text);
   text-decoration: none;
 }
@@ -1762,14 +1776,14 @@ select:focus {
 }
 .dashboard .stat h2 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 .stat-value {
   display: block;
   margin: 0.1rem 0 0.2rem;
   /* A letra diminui conforme o número cresce, para caber em uma linha. */
-  font-size: clamp(0.75rem, calc(160cqi / var(--chars, 14)), 1.75rem);
+  font-size: var(--text-num);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -1911,7 +1925,7 @@ select:focus {
   align-items: center;
   gap: 0.9rem;
   margin-top: 0.35rem;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .goal-line .bar-track {
   flex: 1;
@@ -2011,13 +2025,12 @@ select:focus {
 }
 .card-bill h3 {
   margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: 500;
 }
 .card-bill-value {
   display: block;
-  font-family: var(--mono);
-  font-size: clamp(0.75rem, calc(160cqi / var(--chars, 14)), 1.75rem);
+  font-size: var(--text-num);
   color: var(--negative);
 }
 .card-bill-split > p {
@@ -2063,12 +2076,12 @@ select:focus {
 }
 .dashboard .total-card h2 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 500;
 }
 .total-card .stat-value {
   margin: 0;
-  font-size: clamp(0.75rem, calc(160cqi / var(--chars, 14)), 1.9rem);
+  font-size: var(--text-num);
   line-height: 1.3;
   color: var(--tone);
 }
@@ -2132,6 +2145,9 @@ select:focus {
 .category-list li:first-child {
   border-top: 0;
 }
+.category-list .bar-head {
+  font-size: var(--text-md);
+}
 .category-list li > div {
   flex: 1;
   min-width: 0;
@@ -2185,7 +2201,7 @@ input[type="file"] {
     gap: 0.2rem;
     min-height: 3.5rem;
     padding: 0.3rem 0;
-    font-size: 0.78rem;
+    font-size: var(--text-xs);
   }
   .sidebar .menu-toggle {
     margin-top: -0.95rem;
@@ -2292,7 +2308,7 @@ input[type="file"] {
   gap: 0.9rem;
   min-height: 2.9rem;
   padding: 0 0.9rem;
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .sidebar .user-menu-list .nav-label.nav-label {
   position: static;
@@ -2423,34 +2439,10 @@ body::after {
   background: repeating-linear-gradient(#0000 0 2px, #0000001c 2px 4px);
 }
 
-h1,
-h2,
-h3,
-.btn,
-.nav-item,
-label,
+button,
 input,
-select,
-.table,
-.amount,
-.stat-value,
-.brand,
-.hud,
-.segmented button,
-.budget-value strong,
-.budget-presets button,
-.total-parts strong,
-.trend-total,
-.trend-y,
-.trend-x,
-.trend-tooltip,
-.flow-legend,
-.donut-center,
-.recent-amount,
-.period-value strong,
-.bar-head > span:last-child,
-.goal-line {
-  font-family: var(--mono);
+select {
+  font-family: inherit;
 }
 h1,
 h2,
@@ -2459,7 +2451,7 @@ h2,
   text-transform: uppercase;
 }
 .dashboard h2 {
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .btn,
 .nav-item,
@@ -2528,7 +2520,7 @@ h2,
   max-width: var(--page);
   margin: 0 auto;
   padding: 0.7rem 1.75rem 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   color: var(--muted);
 }
@@ -2587,7 +2579,7 @@ option {
   gap: 0.3rem;
   min-width: 0;
   /* A mesma letra dos campos que ficam dentro de um <label>. */
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .date-box {
   position: relative;
@@ -2640,8 +2632,7 @@ option {
   box-shadow:
     0 12px 32px rgb(0 0 0 / 0.6),
     0 0 24px color-mix(in srgb, var(--primary) 14%, transparent);
-  font-family: var(--mono);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .calendar button {
   font: inherit;
@@ -2672,7 +2663,7 @@ option {
 }
 .calendar .calendar-nav {
   height: 2.2rem;
-  font-size: 1.3rem;
+  font-size: var(--text-lg);
   line-height: 1;
   color: var(--primary);
 }
@@ -2680,7 +2671,7 @@ option {
   height: 2.2rem;
   line-height: 2.2rem;
   padding: 0;
-  font-weight: 700;
+  font-weight: 500;
   text-align: center;
   text-transform: uppercase;
 }
@@ -2695,7 +2686,7 @@ option {
 }
 .calendar-weekday {
   padding-bottom: 0.2rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   text-align: center;
   color: var(--muted);
 }
@@ -2713,7 +2704,7 @@ option {
 .calendar .calendar-cell[aria-pressed="true"] {
   background: var(--primary);
   color: var(--on-primary);
-  font-weight: 700;
+  font-weight: 500;
   box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 45%, transparent);
 }
 .calendar .calendar-now {
