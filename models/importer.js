@@ -37,6 +37,9 @@ async function preview(userId, { content, due_date } = {}) {
 /**
  * Salva os itens escolhidos. O arquivo é lido de novo, e do navegador só vêm as
  * escolhas: `selections` = [{ key, recurrence, category }].
+ *
+ * Cada compra conta no mês em que foi feita; as parcelas, no mês em que vencem.
+ * `month`: o mês da compra mais recente, para a tela mostrar o que entrou.
  */
 async function importItems(userId, input = {}) {
   const { due_date, items } = await preview(userId, input);
@@ -69,13 +72,18 @@ async function importItems(userId, input = {}) {
       recurrence,
       installments: item.installments ?? undefined,
       spent_on: item.spent_on,
-      billed_on: recurrence === "avulso" ? due_date : undefined,
       import_key: item.key,
     });
   }
 
-  const imported = await expense.createMany(userId, [...chosen.values()]);
-  return { imported, month: monthOf(due_date) };
+  const inputs = [...chosen.values()];
+  const imported = await expense.createMany(userId, inputs);
+  const lastPurchase = inputs
+    .filter((e) => e.recurrence === "avulso")
+    .map((e) => e.spent_on)
+    .sort()
+    .at(-1);
+  return { imported, month: monthOf(lastPurchase ?? due_date) };
 }
 
 const importer = { preview, importItems };

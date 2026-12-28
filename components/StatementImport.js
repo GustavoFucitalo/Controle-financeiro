@@ -88,9 +88,9 @@ export default function StatementImport() {
       });
       setItems(null);
       setNotice(
-        `${imported} ${imported === 1 ? "gasto importado" : "gastos importados"} da fatura de ${formatMonthBR(month)}.`,
+        `${imported} ${imported === 1 ? "gasto importado" : "gastos importados"}. Mostrando ${formatMonthBR(month)}.`,
       );
-      // Mostra os avulsos do mês da fatura, que pode não ser o atual.
+      // Mostra o mês da compra mais recente, que pode não ser o atual.
       router.push(`/painel/transacoes?mes=${month}`, { scroll: false });
       router.refresh();
     });
@@ -133,8 +133,9 @@ export default function StatementImport() {
         </button>
       </form>
       <p className="muted small">
-        Nada é salvo antes de você confirmar, e o arquivo não fica guardado. Os
-        gastos contam no mês do vencimento.
+        Nada é salvo antes de você confirmar, e o arquivo não fica guardado.
+        Cada compra conta no mês em que foi feita; as parcelas, no mês em que
+        vencem.
       </p>
 
       {items && (

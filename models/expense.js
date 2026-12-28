@@ -21,7 +21,10 @@ const FIELDS = `id, description, amount_cents, category, kind, recurrence, insta
   to_char(spent_on, 'YYYY-MM-DD') AS spent_on,
   to_char(billed_on, 'YYYY-MM-DD') AS billed_on, created_at, updated_at`;
 
-/** Dia em que o avulso conta: o vencimento da fatura ou o dia do gasto. */
+/**
+ * Dia em que o avulso conta: o do gasto. Os de faturas importadas antes de
+ * 28/12/2026 podem ter `billed_on`, e então contam no vencimento.
+ */
 const ONE_OFF_DAY = "COALESCE(expenses.billed_on, expenses.spent_on)";
 
 function validateSpentOn(value, { recurrence, today }) {
