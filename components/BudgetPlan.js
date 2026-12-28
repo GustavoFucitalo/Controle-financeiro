@@ -1,4 +1,3 @@
-import BudgetSplit from "@/components/BudgetSplit.js";
 import { formatMonthBR } from "@/models/dates.js";
 
 /** Quantas sugestões aparecem sem precisar abrir. */
@@ -10,7 +9,7 @@ export default function BudgetPlan({ analysis }) {
   if (incomeCents <= 0) {
     return (
       <section className="card">
-        <h2>Para onde vai sua renda</h2>
+        <h2>Como estão seus gastos</h2>
         <p className="muted">
           Informe sua renda em Transações para comparar com seus gastos.
         </p>
@@ -20,9 +19,9 @@ export default function BudgetPlan({ analysis }) {
 
   return (
     <section className="card">
-      <h2>Para onde vai sua renda</h2>
+      <h2>Como estão seus gastos</h2>
       <p className="muted">
-        Em {formatMonthBR(analysis.month)}, comparado à sua divisão da renda.
+        Em {formatMonthBR(analysis.month)}, comparado à divisão acima.
       </p>
       <div className="bars">
         <Bar
@@ -54,10 +53,6 @@ export default function BudgetPlan({ analysis }) {
             <Suggestions items={suggestions.slice(SHOWN_SUGGESTIONS)} />
           </details>
         )}
-        <details className="disclosure">
-          <summary className="btn ghost small">Divisão da renda</summary>
-          <BudgetSplit budget={targets} incomeCents={incomeCents} />
-        </details>
       </div>
     </section>
   );

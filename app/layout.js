@@ -1,4 +1,5 @@
 import PwaSetup from "@/components/PwaSetup.js";
+import { MENU_SCRIPT } from "@/lib/menu.js";
 import "./globals.css";
 
 export const metadata = {
@@ -18,7 +19,11 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="pt-BR">
+    // O script do <head> muda um atributo do <html> antes de o React iniciar.
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MENU_SCRIPT }} />
+      </head>
       <body>
         {children}
         <div className="install-slot">

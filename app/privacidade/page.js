@@ -38,6 +38,10 @@ export default function PrivacidadePage() {
             usamos.
           </li>
           <li>
+            Preferências de tela, como o menu recolhido. Ficam só no seu
+            navegador.
+          </li>
+          <li>
             Um código gerado a partir do seu e-mail e do endereço da sua rede
             (IP) ao entrar ou criar a conta. Serve para barrar quem tenta
             adivinhar senhas e deixa de valer em 15 minutos.

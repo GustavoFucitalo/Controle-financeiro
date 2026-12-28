@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { apiRequest } from "@/lib/api.js";
+import {
+  isMenuCollapsed,
+  setMenuCollapsed,
+  subscribeToMenu,
+} from "@/lib/menu.js";
 import Icon from "./Icon.js";
 import Logo from "./Logo.js";
 
@@ -29,6 +34,13 @@ export default function Sidebar() {
   const month = useSearchParams().get("mes");
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const collapsed = useSyncExternalStore(
+    subscribeToMenu,
+    isMenuCollapsed,
+    () => false,
+  );
+  // Sem o nome à vista, ele aparece ao passar o mouse no ícone.
+  const hint = (label) => (collapsed ? label : undefined);
 
   async function logout() {
     await apiRequest("/api/v1/sessions", { method: "DELETE" }).catch(() => {});
@@ -46,17 +58,23 @@ export default function Sidebar() {
           : href
       }
       className="nav-item"
+      title={hint(label)}
       aria-current={pathname === href ? "page" : undefined}
       onClick={() => setOpen(false)}
     >
       <Icon name={icon} />
-      {label}
+      <span className="nav-label">{label}</span>
     </Link>
   );
   const logoutButton = (
-    <button type="button" className="nav-item" onClick={logout}>
+    <button
+      type="button"
+      className="nav-item"
+      title={hint("Sair")}
+      onClick={logout}
+    >
       <Icon name="logout" />
-      Sair
+      <span className="nav-label">Sair</span>
     </button>
   );
   const extras = PAGES.filter((p) => !p.main);
@@ -69,6 +87,17 @@ export default function Sidebar() {
           {PAGES.map(link)}
           {logoutButton}
         </nav>
+        <button
+          type="button"
+          className="nav-item menu-toggle"
+          title={hint("Abrir menu")}
+          onClick={() => setMenuCollapsed(!collapsed)}
+        >
+          <Icon name="panel" />
+          <span className="nav-label">
+            {collapsed ? "Abrir menu" : "Recolher menu"}
+          </span>
+        </button>
       </aside>
 
       <nav

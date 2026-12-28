@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  BUDGET_PRESETS,
   budgetFromUser,
+  changeBudgetPart,
   formatBudget,
   isSuggestedBudget,
   SUGGESTED_BUDGET,
@@ -69,6 +71,43 @@ describe("validateBudget", () => {
 
   it("recusa entrada ausente", () => {
     expect(() => validateBudget(undefined)).toThrow(ValidationError);
+  });
+});
+
+describe("changeBudgetPart", () => {
+  it.each([
+    ["necessidade", 60, { necessidade: 60, desejo: 20, poupanca: 20 }],
+    ["necessidade", 40, { necessidade: 40, desejo: 40, poupanca: 20 }],
+    ["desejo", 35, { necessidade: 50, desejo: 35, poupanca: 15 }],
+    ["poupanca", 30, { necessidade: 50, desejo: 20, poupanca: 30 }],
+  ])(
+    "muda %s para %i%% e compensa na parte vizinha",
+    (key, value, expected) => {
+      expect(changeBudgetPart(SUGGESTED_BUDGET, key, value)).toEqual(expected);
+    },
+  );
+
+  it("usa a outra parte quando a vizinha chega a zero", () => {
+    expect(changeBudgetPart(SUGGESTED_BUDGET, "necessidade", 90)).toEqual({
+      necessidade: 90,
+      desejo: 0,
+      poupanca: 10,
+    });
+  });
+
+  it("fica sempre em uma divisão válida, mesmo fora dos limites", () => {
+    for (const key of ["necessidade", "desejo", "poupanca"]) {
+      for (const value of [-5, 0, 33.4, 100, 130]) {
+        const next = changeBudgetPart(SUGGESTED_BUDGET, key, value);
+        expect(validateBudget(next)).toEqual(next);
+      }
+    }
+  });
+});
+
+describe("BUDGET_PRESETS", () => {
+  it.each(BUDGET_PRESETS)("$label é uma divisão válida", ({ budget }) => {
+    expect(validateBudget(budget)).toEqual(budget);
   });
 });
 
