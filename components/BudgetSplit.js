@@ -75,7 +75,7 @@ export default function BudgetSplit({ budget, incomeCents }) {
   }
 
   return (
-    <div className="card budget-split">
+    <div className="budget-split">
       <div className="budget-head">
         <span className="label">Divisão da renda</span>
         <span className={`tag ${suggested ? "suggested" : "custom"}`}>

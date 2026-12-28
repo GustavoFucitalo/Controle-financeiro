@@ -368,124 +368,6 @@ select:focus {
   flex-direction: column;
   gap: 1.25rem;
 }
-
-.summary {
-  display: grid;
-  /* Divisão da renda à esquerda (2 linhas); resumo em cima; embaixo o
-     salário no meio e a saúde financeira compacta à direita. */
-  grid-template-columns: minmax(250px, 1.15fr) repeat(3, 1fr);
-  gap: 1rem;
-}
-.summary .income-card {
-  grid-column: 2 / span 2;
-}
-.summary .status {
-  grid-column: 4;
-  padding: 1rem 1.1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-.summary .status .status-label {
-  font-size: 1.15rem;
-}
-.summary .status p {
-  font-size: 0.85rem;
-  color: var(--muted);
-  line-height: 1.45;
-}
-.summary-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-/* Previsão do próximo mês: uma linha inteira abaixo do resumo */
-.forecast-card {
-  grid-column: 1 / -1;
-  padding: 1.5rem;
-}
-.forecast-card .section-head {
-  margin-bottom: 1rem;
-}
-.forecast-card h2 {
-  margin: 0;
-}
-.forecast-items {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 1rem;
-}
-/* Cada valor usa a cor do que representa; o total é neutro. */
-.forecast-item {
-  --item-color: var(--recurrence-color, var(--text));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 1.25rem 1rem;
-  border-radius: 10px;
-  text-align: center;
-  background: color-mix(in srgb, var(--item-color) 10%, transparent);
-}
-.forecast-item.positive {
-  --item-color: var(--positive);
-}
-.forecast-item.negative {
-  --item-color: var(--negative);
-}
-.forecast-item .label {
-  color: var(--text);
-}
-.forecast-item .value {
-  color: var(--item-color);
-  line-height: 1.2;
-}
-.label {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  font-weight: 600;
-}
-.value {
-  font-size: 1.5rem;
-}
-
-.status {
-  border-left: 6px solid var(--muted);
-}
-.status-label {
-  font-size: 1.35rem;
-  display: block;
-}
-.status.saudavel {
-  border-left-color: var(--positive);
-}
-.status.saudavel .status-label {
-  color: var(--positive);
-}
-.status.atencao {
-  border-left-color: var(--warning);
-}
-.status.atencao .status-label {
-  color: var(--warning);
-}
-.status.critico {
-  border-left-color: var(--negative);
-}
-.status.critico .status-label {
-  color: var(--negative);
-}
-
-.section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
 .inline-form {
   display: flex;
   gap: 0.75rem;
@@ -542,12 +424,6 @@ select:focus {
   display: flex;
   gap: 0.5rem;
 }
-.tags {
-  display: inline-flex;
-  gap: 0.4rem;
-  margin-left: 0.6rem;
-  flex-wrap: wrap;
-}
 .tag {
   font-size: 0.75rem;
   padding: 0.1rem 0.5rem;
@@ -556,14 +432,6 @@ select:focus {
   border: 1px solid var(--border);
   color: var(--muted);
   white-space: nowrap;
-}
-.tag.necessidade {
-  color: var(--primary);
-  border-color: var(--primary);
-}
-.tag.desejo {
-  color: var(--warning);
-  border-color: var(--warning);
 }
 .empty {
   padding: 1rem 0 0;
@@ -643,15 +511,6 @@ select:focus {
   font-size: 0.8rem;
   text-transform: uppercase;
 }
-.table tr.over td {
-  color: var(--negative);
-}
-
-.highlight {
-  background: color-mix(in srgb, var(--positive) 12%, transparent);
-  padding: 0.7rem 1rem;
-  border-radius: 10px;
-}
 .suggestions {
   list-style: none;
   padding: 0;
@@ -677,10 +536,6 @@ select:focus {
 .suggestion p {
   color: var(--muted);
   font-size: 0.92rem;
-}
-
-.mobile-disclosure > .btn {
-  display: none;
 }
 /* Reserva espaço enquanto as taxas chegam, para a página pular menos. */
 .investments-loading {
@@ -758,19 +613,6 @@ select:focus {
 }
 
 @media (max-width: 900px) {
-  /* Dois por linha; se sobrar um, ele ocupa a linha inteira. */
-  .forecast-items {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .forecast-item:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .summary {
-    grid-template-columns: 1fr 1fr;
-  }
-  .summary .status,
-  .summary .income-card,
   .budget-split {
     grid-column: 1 / -1;
   }
@@ -786,19 +628,6 @@ select:focus {
   }
 }
 @media (max-width: 520px) {
-  .forecast-items {
-    gap: 0.75rem;
-  }
-  .forecast-item {
-    padding: 1rem 0.5rem;
-  }
-  .forecast-item .label {
-    font-size: 0.72rem;
-  }
-  .forecast-item .value {
-    font-size: 1.15rem;
-  }
-  .summary,
   .expense-form {
     grid-template-columns: 1fr;
   }
@@ -937,15 +766,6 @@ select:focus {
   padding: 0.35rem 0.5rem;
 }
 
-/* Salário no resumo: formulário em linha, centralizado no card */
-.income-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.income-card .grow {
-  min-width: 180px;
-}
 .extra-incomes {
   margin-top: 1rem;
 }
@@ -963,11 +783,6 @@ select:focus {
   gap: 0.75rem;
   align-items: end;
   margin-top: 0.75rem;
-}
-.projection-alert {
-  background: color-mix(in srgb, var(--negative) 12%, transparent);
-  padding: 0.7rem 1rem;
-  border-radius: 10px;
 }
 
 .trend {
@@ -1171,16 +986,6 @@ select:focus {
   color: var(--recurrence-color);
 }
 /* Importação da fatura do cartão */
-.statement-import {
-  margin-top: 1.25rem;
-  padding: 0.9rem 1rem;
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-}
-.statement-import > summary {
-  cursor: pointer;
-  font-weight: 600;
-}
 .statement-file {
   display: flex;
   flex-wrap: wrap;
@@ -1344,17 +1149,6 @@ select:focus {
   .greeting {
     display: none;
   }
-  .mobile-disclosure > .btn {
-    display: block;
-    width: 100%;
-    margin-top: 0.75rem;
-  }
-  .disclosure-content {
-    margin-top: 1rem;
-  }
-  .disclosure-content.collapsed {
-    display: none;
-  }
   .investments-loading {
     min-height: 0;
   }
@@ -1386,5 +1180,260 @@ select:focus {
   /* Eixo X com só 3 datas (início, meio e fim) para não sobrepor. */
   .trend-x span:not(.first):not(.last):not(:nth-child(3)) {
     display: none;
+  }
+}
+
+/* Painel: um número principal, seções calmas e detalhes sob demanda */
+.dashboard {
+  max-width: 860px;
+  gap: 1rem;
+}
+.dashboard h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.35rem;
+}
+.dashboard .card {
+  padding: 1.75rem;
+  box-shadow: none;
+}
+.label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.table th {
+  font-size: 0.85rem;
+  text-transform: none;
+}
+.table td,
+.amount,
+.overview,
+.periods {
+  font-variant-numeric: tabular-nums;
+}
+
+.overview h1 {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0 0 0.25rem;
+}
+.overview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.overview-value {
+  display: block;
+  font-size: clamp(2.2rem, 9vw, 3.25rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.status-chip {
+  --chip: var(--muted);
+  flex-shrink: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--chip);
+  background: color-mix(in srgb, var(--chip) 14%, transparent);
+}
+.status-chip.saudavel {
+  --chip: var(--positive);
+}
+.status-chip.atencao {
+  --chip: var(--warning);
+}
+.status-chip.critico {
+  --chip: var(--negative);
+}
+/* A renda inteira: o que sobra é o trecho vazio. */
+.flow-track {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 1.5rem 0 1rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 20%, transparent);
+}
+.flow-seg,
+.flow-dot {
+  background: var(--recurrence-color);
+}
+.flow-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+}
+.flow-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+.flow-list dt {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.flow-list dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* Conteúdo que abre por um botão */
+.disclosure > summary {
+  list-style: none;
+  user-select: none;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure > summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.disclosure[open] > summary {
+  margin-bottom: 1rem;
+}
+.disclosure.more {
+  margin-top: 1rem;
+}
+.expense-actions,
+.disclosures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.expense-actions > [open],
+.disclosures > [open] {
+  flex-basis: 100%;
+}
+
+.periods {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+.periods li {
+  --period: var(--positive);
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 13.5rem;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+.periods li.short {
+  --period: var(--negative);
+}
+.period-name::first-letter {
+  text-transform: uppercase;
+}
+.period-name {
+  display: inline-block;
+}
+.period-track {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+.period-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--period);
+}
+.period-value {
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-align: right;
+}
+.periods-note {
+  margin-top: 1.25rem;
+}
+.period-value strong {
+  color: var(--period);
+}
+
+/* Grupos de gastos: a cor vira só um ponto ao lado do nome. */
+.dashboard .group-head {
+  padding: 0 0 0.6rem;
+  border-left: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+.dashboard .group-head h3 {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.group-toggle::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--recurrence-color);
+}
+.expense-group + .expense-group {
+  margin-top: 2rem;
+}
+.expense-group .expense-item:first-child {
+  border-top: 0;
+}
+.expense-item strong {
+  font-weight: 600;
+}
+
+.bar-track {
+  height: 8px;
+  border: 0;
+  background: color-mix(in srgb, var(--muted) 18%, transparent);
+}
+.suggestion {
+  padding: 0.75rem 0;
+  border-left: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+
+@media (max-width: 700px) {
+  .dashboard .card {
+    padding: 1.25rem;
+  }
+  .flow-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .periods li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .period-track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  /* Nome à esquerda; valor e botão à direita, na mesma linha. */
+  .expense-item:not(.editing) {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .expense-right {
+    width: auto;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.3rem;
+  }
+  .amount {
+    margin-right: 0;
+    text-align: right;
   }
 }

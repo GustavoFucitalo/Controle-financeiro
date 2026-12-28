@@ -102,9 +102,7 @@ export default function SpendingTrend({ trends }) {
       <div className="trend-head">
         <div>
           <h2>Evolução mensal</h2>
-          <p className="muted small">
-            Gasto de cada mês: fixos + parcelas + avulsos acumulados no mês
-          </p>
+          <p className="muted small">Quanto você gastou em cada mês.</p>
         </div>
         <div className="segmented" role="group" aria-label="Período do gráfico">
           {trends.map((t) => (

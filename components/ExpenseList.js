@@ -199,6 +199,14 @@ function ExpenseItem({ expense, today }) {
             >
               Cancelar
             </button>
+            <button
+              type="button"
+              className="btn danger small"
+              onClick={remove}
+              disabled={pending}
+            >
+              Excluir
+            </button>
           </div>
           {error && <p className="error span-all">{error}</p>}
         </form>
@@ -210,13 +218,8 @@ function ExpenseItem({ expense, today }) {
     <li className="expense-item">
       <div>
         <strong>{expense.description}</strong>
-        <span className="tags">
-          <span className="tag">
-            {CATEGORIES[expense.category]?.label ?? expense.category}
-          </span>
-          <span className={`tag ${expense.kind}`}>{KINDS[expense.kind]}</span>
-        </span>
         <span className="muted small expense-date">
+          {CATEGORIES[expense.category]?.label ?? expense.category} ·{" "}
           {scheduleText(expense, today)}
         </span>
       </div>
@@ -228,16 +231,9 @@ function ExpenseItem({ expense, today }) {
         <button
           className="btn ghost small"
           onClick={startEdit}
-          disabled={pending}
+          aria-label={`Editar ${expense.description}`}
         >
           Editar
-        </button>
-        <button
-          className="btn danger small"
-          onClick={remove}
-          disabled={pending}
-        >
-          Excluir
         </button>
       </div>
       {error && <p className="error">{error}</p>}

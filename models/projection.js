@@ -48,6 +48,17 @@ export function estimateOneOffCents(expenses, currentMonth) {
   return Math.max(totalIn(currentMonth), totalIn(shiftMonth(currentMonth, 1)));
 }
 
+/** Junta meses seguidos com a mesma sobra: [{ start, end, balanceCents }]. */
+export function groupByBalance(months) {
+  const periods = [];
+  for (const { month, balanceCents } of months) {
+    const last = periods.at(-1);
+    if (last?.balanceCents === balanceCents) last.end = month;
+    else periods.push({ start: month, end: month, balanceCents });
+  }
+  return periods;
+}
+
 /**
  * Um item por mês, a partir do próximo. Os avulsos são a estimativa, ou o que
  * já está lançado na fatura, se for maior.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   countsInMonth,
   estimateOneOffCents,
+  groupByBalance,
   incomeInMonth,
   projectMonths,
 } from "./projection.js";
@@ -74,6 +75,20 @@ describe("estimateOneOffCents", () => {
     ];
     expect(estimateOneOffCents(expenses, "2026-12")).toBe(809_12);
     expect(estimateOneOffCents([], "2026-12")).toBe(0);
+  });
+});
+
+describe("groupByBalance", () => {
+  it("junta só os meses seguidos com a mesma sobra", () => {
+    const months = [100, 100, -50, 100].map((balanceCents, i) => ({
+      month: `2027-0${i + 1}`,
+      balanceCents,
+    }));
+    expect(groupByBalance(months)).toEqual([
+      { start: "2027-01", end: "2027-02", balanceCents: 100 },
+      { start: "2027-03", end: "2027-03", balanceCents: -50 },
+      { start: "2027-04", end: "2027-04", balanceCents: 100 },
+    ]);
   });
 });
 

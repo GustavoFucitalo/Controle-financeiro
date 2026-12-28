@@ -107,8 +107,11 @@ export default function StatementImport() {
   const totalCents = selected.reduce((sum, i) => sum + i.amount_cents, 0);
 
   return (
-    <details className="statement-import">
-      <summary>Importar fatura do cartão (CSV do Nubank)</summary>
+    <details className="disclosure statement-import">
+      <summary className="btn ghost">Importar fatura</summary>
+      <p className="muted small">
+        Use o arquivo CSV da fatura do cartão do Nubank.
+      </p>
       <form className="statement-file" onSubmit={review}>
         <label className="grow">
           Arquivo da fatura
