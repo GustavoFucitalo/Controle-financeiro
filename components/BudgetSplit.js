@@ -98,7 +98,7 @@ export default function BudgetSplit({ budget, incomeCents }) {
           const change = (n) =>
             update(changeBudgetPart(dragStart.current ?? draft, key, n));
           return (
-            <div key={key} className={`budget-part budget-${key}`}>
+            <div key={key} className={`budget-part budget-${key} glow`}>
               <div className="budget-part-head">
                 <span className="budget-icon">
                   <Icon name={PART_INFO[key].icon} size={20} />

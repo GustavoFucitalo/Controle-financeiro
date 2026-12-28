@@ -1,6 +1,7 @@
 import AppShell from "@/components/AppShell.js";
 import CategoryDonut from "@/components/CategoryDonut.js";
 import { CategoryIcon } from "@/components/Icon.js";
+import { categorySlices } from "@/lib/chart.js";
 import { formatBRL } from "@/models/money.js";
 import { loadPanel } from "../load.js";
 
@@ -8,7 +9,11 @@ export const metadata = { title: "Categorias" };
 
 export default async function CategoriasPage({ searchParams }) {
   const panel = await loadPanel(searchParams);
-  const { byCategory, incomeCents } = panel.analysis;
+  const { byCategory, totalCents, incomeCents } = panel.analysis;
+  // A mesma cor da fatia no gráfico; as menores ficam na de "Outros".
+  const colors = Object.fromEntries(
+    categorySlices(byCategory, totalCents).map((s) => [s.key, s.color]),
+  );
 
   return (
     <AppShell
@@ -29,7 +34,11 @@ export default async function CategoriasPage({ searchParams }) {
           </p>
           <ul className="category-list">
             {byCategory.map((c) => (
-              <li key={c.key}>
+              <li
+                key={c.key}
+                className="glow"
+                style={{ "--glow": colors[c.key] ?? "var(--cat-other)" }}
+              >
                 <CategoryIcon category={c.key} />
                 <div>
                   <div className="bar-head">

@@ -87,7 +87,7 @@ export default async function InicioPage({ searchParams }) {
           )}
           <div className="goal-stack">
             {goals.slice(0, SHOWN_GOALS).map((g) => (
-              <GoalProgress key={g.id} goal={g} />
+              <GoalProgress key={g.id} goal={g} glow />
             ))}
           </div>
         </section>

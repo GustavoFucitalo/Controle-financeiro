@@ -222,7 +222,7 @@ function ExpenseItem({ expense, today, month }) {
   }
 
   return (
-    <li className="expense-item">
+    <li className="expense-item glow">
       <div className="expense-name">
         <CategoryIcon category={expense.category} />
         <div>
