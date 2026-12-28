@@ -10,7 +10,7 @@ export const metadata = {
   description:
     "Organize seu salário, seus gastos e comece a investir com segurança.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icons/logo.svg", apple: "/icons/icon-192.png" },
+  icons: { icon: "/icons/logo.svg", apple: "/icons/fucitalo-192.png" },
 };
 
 export const viewport = {
