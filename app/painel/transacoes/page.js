@@ -5,6 +5,7 @@ import ExpenseList from "@/components/ExpenseList.js";
 import ExtraIncomes from "@/components/ExtraIncomes.js";
 import IncomeForm from "@/components/IncomeForm.js";
 import StatementImport from "@/components/StatementImport.js";
+import TotalCard from "@/components/TotalCard.js";
 import { formatMonthBR, monthOf } from "@/models/dates.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
 import { loadPanel } from "../load.js";
@@ -41,31 +42,64 @@ export default async function TransacoesPage({ searchParams }) {
       subtitle="O que entra e o que sai em cada mês."
       panel={panel}
     >
-      <section className="card">
-        <div className="card-head">
-          <h2>Receitas</h2>
-          <strong className="positive">+ {formatBRL(incomeCents)}</strong>
-        </div>
-        <p className="muted">
-          {incomeCents > 0
-            ? `Renda de ${formatMonthBR(month)}: ${formatBRL(baseCents)} fixos${incomeCents > baseCents ? ` e ${formatBRL(incomeCents - baseCents)} temporários` : ""}.`
-            : "Informe sua renda para ver quanto sobra."}
-        </p>
-        <details className="disclosure more" open={incomeCents <= 0}>
-          <summary className="btn ghost small">Editar renda</summary>
-          <IncomeForm initialValue={baseCents ? centsToInput(baseCents) : ""} />
-          <ExtraIncomes
-            extraIncomes={extraIncomes}
-            defaultMonth={currentMonth}
-          />
-        </details>
-      </section>
+      <div className="totals">
+        <TotalCard
+          tone="green with-action"
+          icon="up"
+          title="Receitas"
+          sign="+"
+          cents={incomeCents}
+          parts={[
+            { label: "Renda fixa", cents: baseCents, color: "var(--primary)" },
+            {
+              label: "Temporárias",
+              cents: incomeCents - baseCents,
+              color: "var(--income-extra)",
+            },
+          ]}
+        >
+          {incomeCents <= 0 && (
+            <p className="muted">Informe sua renda para ver quanto sobra.</p>
+          )}
+          <details className="disclosure" open={incomeCents <= 0}>
+            <summary className="btn ghost small">Editar renda</summary>
+            <IncomeForm
+              initialValue={baseCents ? centsToInput(baseCents) : ""}
+            />
+            <ExtraIncomes
+              extraIncomes={extraIncomes}
+              defaultMonth={currentMonth}
+            />
+          </details>
+        </TotalCard>
+        <TotalCard
+          tone="red"
+          icon="down"
+          title="Despesas"
+          sign="−"
+          cents={analysis.totalCents}
+          parts={[
+            { label: "Fixos", cents: sumCents(fixed), color: "var(--fixed)" },
+            {
+              label: "Parcelados",
+              cents: sumCents(installments),
+              color: "var(--installment)",
+            },
+            {
+              label: "Avulsos",
+              cents: sumCents(oneOff),
+              color: "var(--one-off)",
+            },
+          ]}
+        >
+          {analysis.totalCents === 0 && (
+            <p className="muted">Nenhum gasto em {formatMonthBR(month)}.</p>
+          )}
+        </TotalCard>
+      </div>
 
       <section className="card">
-        <div className="card-head">
-          <h2>Despesas</h2>
-          <strong>− {formatBRL(analysis.totalCents)}</strong>
-        </div>
+        <h2>Lançamentos</h2>
         <div className="expense-actions">
           <details className="disclosure">
             <summary className="btn primary">Adicionar gasto</summary>

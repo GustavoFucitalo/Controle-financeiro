@@ -17,6 +17,7 @@
   --fixed: #93c5fd;
   --installment: #d8b4fe;
   --one-off: #f9a8d4;
+  --income-extra: #a7f3d0;
   /* Gráficos: conferidos para daltonismo e contraste sobre --surface. */
   --flow-income: #12a870;
   --flow-spent: #f0553a;
@@ -1389,8 +1390,8 @@ select:focus {
   display: flex;
   flex-direction: column;
   gap: 2rem;
+  z-index: 9;
   padding: 1.75rem 1rem 1.25rem;
-  overflow-y: auto;
   border-right: 1px solid var(--border);
 }
 .sidebar .brand {
@@ -1399,6 +1400,9 @@ select:focus {
 .sidebar nav {
   display: grid;
   gap: 0.3rem;
+  /* Em janelas baixas rolam só as páginas: a lista da conta sai do menu. */
+  min-height: 0;
+  overflow-y: auto;
 }
 .nav-item {
   display: flex;
@@ -1420,7 +1424,40 @@ select:focus {
 }
 .sidebar .menu-toggle {
   flex: none;
+  margin-top: -1.7rem;
+}
+.user-menu {
+  position: relative;
+  flex: none;
   margin-top: auto;
+}
+.user-menu summary {
+  list-style: none;
+}
+.user-menu summary::-webkit-details-marker {
+  display: none;
+}
+.user-menu summary .nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-menu[open] summary,
+.user-menu summary.current {
+  color: var(--text);
+  background: var(--raised);
+}
+.user-menu-list {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 0;
+  width: 13rem;
+  padding: 0.4rem;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
 }
 .nav-item:hover {
   color: var(--text);
@@ -1463,16 +1500,6 @@ select:focus {
   max-width: 1320px;
   margin: 0 auto;
   padding: 1.5rem 1.75rem 0;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 3.4rem;
-  height: 3.4rem;
-  color: var(--muted);
-  background: var(--raised);
-  border-radius: 50%;
 }
 .page-title h1 {
   margin: 0;
@@ -1881,6 +1908,92 @@ select:focus {
   margin-top: auto;
 }
 
+/* Transações: receitas e despesas lado a lado */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+/* Com a renda aberta para edição, o card vizinho não estica junto. */
+.totals:has(details[open]) {
+  align-items: start;
+}
+.total-card {
+  --tone: var(--positive);
+  position: relative;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--tone) 15%, var(--surface)),
+    var(--surface) 55%
+  );
+  border-top: 3px solid var(--tone);
+}
+.total-card.red {
+  --tone: var(--negative);
+}
+.total-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.total-card .stat-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+.dashboard .total-card h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.total-card .stat-value {
+  margin: 0;
+  font-size: clamp(0.9rem, 11.5cqi, 1.9rem);
+  line-height: 1.3;
+  color: var(--tone);
+}
+.total-bar {
+  display: flex;
+  gap: 3px;
+  height: 0.6rem;
+  margin: 1.25rem 0 0.9rem;
+}
+.total-bar span {
+  min-width: 4px;
+  border-radius: 4px;
+}
+.total-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.total-parts li {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+.total-parts .dot {
+  margin-right: 0.45rem;
+}
+.total-card > p {
+  margin: 1rem 0 0;
+}
+.total-card.with-action .total-head {
+  padding-right: 7.5rem;
+}
+.total-card .disclosure > summary {
+  position: absolute;
+  top: 1.4rem;
+  right: 1.25rem;
+}
+.total-card .disclosure[open] > .inline-form {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
 /* Categorias e transações */
 .category-page {
   display: grid;
@@ -1953,6 +2066,9 @@ input[type="file"] {
     padding: 0.3rem 0;
     font-size: 0.78rem;
   }
+  .sidebar .menu-toggle {
+    margin-top: -0.95rem;
+  }
 }
 @media (max-width: 860px) {
   .shell {
@@ -1968,9 +2084,6 @@ input[type="file"] {
   }
   .page-head {
     padding: 1rem 1rem 0;
-  }
-  .avatar {
-    display: none;
   }
   .bottom-nav {
     position: fixed;
@@ -2051,6 +2164,22 @@ input[type="file"] {
   }
 }
 
+/* A lista da conta é larga em qualquer menu: ícone e nome lado a lado. */
+.sidebar .user-menu-list .nav-item.nav-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.9rem;
+  min-height: 2.9rem;
+  padding: 0 0.9rem;
+  font-size: 1rem;
+}
+.sidebar .user-menu-list .nav-label.nav-label {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+
 /* Depois o conteúdo, que depende do espaço que sobrou para ele. */
 @container main (max-width: 1000px) {
   .home-charts,
@@ -2075,6 +2204,9 @@ input[type="file"] {
   }
 }
 @container main (max-width: 860px) {
+  .totals {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .stat {
     flex-direction: column;
     align-items: stretch;
@@ -2115,6 +2247,13 @@ input[type="file"] {
   }
   .goal-list li {
     flex-wrap: wrap;
+  }
+  .total-card.with-action .total-head {
+    padding-right: 0;
+  }
+  .total-card .disclosure > summary {
+    position: static;
+    margin-top: 1rem;
   }
   .flow .segmented {
     width: 100%;

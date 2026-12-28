@@ -1,27 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
 import Icon from "./Icon.js";
+import useDropdown from "./useDropdown.js";
 
 /** Sino com o que merece atenção. O ponto só aparece se houver algum aviso. */
 export default function Alerts({ alerts }) {
-  const ref = useRef(null);
-
-  // Fecha ao clicar fora ou com Esc.
-  useEffect(() => {
-    const close = () => ref.current?.removeAttribute("open");
-    const onPointerDown = (e) => {
-      if (!ref.current?.contains(e.target)) close();
-    };
-    const onKeyDown = (e) => e.key === "Escape" && close();
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, []);
+  const { ref, close } = useDropdown();
 
   return (
     <details className="alerts" ref={ref}>
@@ -38,11 +23,7 @@ export default function Alerts({ alerts }) {
           <p className="muted">Tudo certo por aqui. Nenhum aviso.</p>
         )}
         {alerts.map((a) => (
-          <Link
-            key={a.title}
-            href={a.href}
-            onClick={() => ref.current?.removeAttribute("open")}
-          >
+          <Link key={a.title} href={a.href} onClick={close}>
             <strong>{a.title}</strong>
             <span className="muted small">{a.detail}</span>
           </Link>

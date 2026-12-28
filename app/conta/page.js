@@ -19,6 +19,7 @@ export default async function ContaPage() {
       title="Configurações"
       subtitle="Sua conta, sua senha e seus dados."
       className="account"
+      userName={user.name}
     >
       <section className="card">
         <h2>Minha conta</h2>

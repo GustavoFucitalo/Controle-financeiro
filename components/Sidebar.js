@@ -11,6 +11,7 @@ import {
 } from "@/lib/menu.js";
 import Icon from "./Icon.js";
 import Logo from "./Logo.js";
+import useDropdown from "./useDropdown.js";
 
 /** `main`: aparece na barra de baixo no celular; o resto fica em "Mais". */
 const PAGES = [
@@ -25,8 +26,8 @@ const PAGES = [
   { href: "/painel/orcamento", label: "Orçamento", icon: "pie", main: true },
   { href: "/painel/metas", label: "Metas", icon: "target", main: true },
   { href: "/painel/relatorios", label: "Relatórios", icon: "chart" },
-  { href: "/conta", label: "Configurações", icon: "gear" },
 ];
+const SETTINGS = { href: "/conta", label: "Configurações", icon: "gear" };
 
 /** Ícone que pulsa enquanto a página clicada não chega (conexão lenta). */
 function NavIcon({ name }) {
@@ -39,11 +40,12 @@ function NavIcon({ name }) {
 }
 
 /** Menu das páginas de quem está logado: lateral, ou embaixo no celular. */
-export default function Sidebar() {
+export default function Sidebar({ userName }) {
   const pathname = usePathname();
   const month = useSearchParams().get("mes");
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const { ref: userMenuRef, close: closeUserMenu } = useDropdown();
   const collapsed = useSyncExternalStore(
     subscribeToMenu,
     isMenuCollapsed,
@@ -76,33 +78,42 @@ export default function Sidebar() {
       className="nav-item"
       title={hint(label)}
       aria-current={pathname === href ? "page" : undefined}
-      onClick={() => setOpen(false)}
+      onClick={() => {
+        setOpen(false);
+        closeUserMenu();
+      }}
     >
       <NavIcon name={icon} />
       <span className="nav-label">{label}</span>
     </Link>
   );
   const logoutButton = (
-    <button
-      type="button"
-      className="nav-item"
-      title={hint("Sair")}
-      onClick={logout}
-    >
+    <button type="button" className="nav-item" onClick={logout}>
       <Icon name="logout" />
       <span className="nav-label">Sair</span>
     </button>
   );
-  const extras = PAGES.filter((p) => !p.main);
+  const extras = [...PAGES.filter((p) => !p.main), SETTINGS];
 
   return (
     <>
       <aside className="sidebar">
         <Logo />
-        <nav aria-label="Páginas">
-          {PAGES.map(link)}
-          {logoutButton}
-        </nav>
+        <nav aria-label="Páginas">{PAGES.map(link)}</nav>
+        <details className="user-menu" ref={userMenuRef}>
+          <summary
+            className={`nav-item ${pathname === SETTINGS.href ? "current" : ""}`}
+            title={hint(userName)}
+          >
+            <Icon name="user" />
+            <span className="visually-hidden">Conta de </span>
+            <span className="nav-label">{userName}</span>
+          </summary>
+          <div className="user-menu-list">
+            {link(SETTINGS)}
+            {logoutButton}
+          </div>
+        </details>
         <button
           type="button"
           className="nav-item menu-toggle"
