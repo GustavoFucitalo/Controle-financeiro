@@ -5,16 +5,19 @@ import BudgetSplit from "@/components/BudgetSplit.js";
 import ExpenseForm from "@/components/ExpenseForm.js";
 import ExpenseGroup from "@/components/ExpenseGroup.js";
 import ExpenseList from "@/components/ExpenseList.js";
+import ExtraIncomes from "@/components/ExtraIncomes.js";
 import IncomeForm from "@/components/IncomeForm.js";
 import Investments, { InvestmentsLoading } from "@/components/Investments.js";
 import MobileDisclosure from "@/components/MobileDisclosure.js";
+import Projection from "@/components/Projection.js";
 import StatementImport from "@/components/StatementImport.js";
 import SpendingTrend from "@/components/SpendingTrend.js";
 import Topbar from "@/components/Topbar.js";
-import { analyzeFinances } from "@/models/analysis.js";
+import { analyzeFinances, pickDiagnosis } from "@/models/analysis.js";
 import { getCurrentUser } from "@/models/authentication.js";
 import { budgetFromUser, formatBudget } from "@/models/budget.js";
 import expense from "@/models/expense.js";
+import extraIncome from "@/models/extra-income.js";
 import { forecastMonth } from "@/models/forecast.js";
 import {
   formatMonthBR,
@@ -24,6 +27,7 @@ import {
   toLocalISODate,
 } from "@/models/dates.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
+import { incomeInMonth, projectMonths } from "@/models/projection.js";
 import { buildSpendingTrends } from "@/models/trend.js";
 
 export const metadata = { title: "Painel" };
@@ -33,25 +37,34 @@ export default async function PainelPage({ searchParams }) {
   // O parâmetro faz o proxy apagar o cookie inválido (evita loop /login ↔ /painel).
   if (!user) redirect("/login?sessao=expirada");
 
-  // Resumo e diagnóstico são sempre do mês atual; `?mes=AAAA-MM` só escolhe
-  // de qual mês a lista mostra os gastos avulsos. Vai até o próximo mês, por
-  // causa da fatura do cartão que ainda vai vencer.
+  // O resumo é sempre do mês atual; `?mes=AAAA-MM` só escolhe de qual mês a
+  // lista mostra os gastos avulsos. Vai até o próximo mês, por causa da fatura
+  // do cartão que ainda vai vencer.
   const today = toLocalISODate();
   const currentMonth = monthOf(today);
   const nextMonth = shiftMonth(currentMonth, 1);
   const { mes } = await searchParams;
   const shownMonth = isValidMonth(mes) && mes <= nextMonth ? mes : currentMonth;
 
-  const [expenses, shownExpenses, nextMonthExpenses, upcoming, history] =
-    await Promise.all([
-      expense.listByUser(user.id, { month: currentMonth }),
-      shownMonth === currentMonth
-        ? null
-        : expense.listByUser(user.id, { month: shownMonth }),
-      expense.listByUser(user.id, { month: nextMonth }),
-      expense.listUpcomingByUser(user.id),
-      expense.listHistoryByUser(user.id),
-    ]);
+  const [
+    expenses,
+    shownExpenses,
+    nextMonthExpenses,
+    upcoming,
+    history,
+    activeExpenses,
+    extraIncomes,
+  ] = await Promise.all([
+    expense.listByUser(user.id, { month: currentMonth }),
+    shownMonth === currentMonth
+      ? null
+      : expense.listByUser(user.id, { month: shownMonth }),
+    expense.listByUser(user.id, { month: nextMonth }),
+    expense.listUpcomingByUser(user.id),
+    expense.listHistoryByUser(user.id),
+    expense.listActiveByUser(user.id),
+    extraIncome.listByUser(user.id),
+  ]);
   const fixedExpenses = expenses.filter((e) => e.recurrence === "mensal");
   const installmentExpenses = expenses.filter(
     (e) => e.recurrence === "parcelado",
@@ -60,14 +73,30 @@ export default async function PainelPage({ searchParams }) {
     (e) => e.recurrence === "avulso",
   );
   const targets = budgetFromUser(user);
-  const analysis = analyzeFinances({
-    incomeCents: user.monthly_income_cents,
-    expenses,
-    targets,
+  const baseCents = user.monthly_income_cents;
+  const incomeIn = (month) => incomeInMonth({ baseCents, extraIncomes, month });
+  const analyzeMonth = (month, monthExpenses) => ({
+    month,
+    ...analyzeFinances({
+      incomeCents: incomeIn(month),
+      expenses: monthExpenses,
+      targets,
+    }),
   });
+  const analysis = analyzeMonth(currentMonth, expenses);
+  const diagnosis = pickDiagnosis(
+    analysis,
+    analyzeMonth(nextMonth, nextMonthExpenses),
+  );
   const forecast = forecastMonth({
-    incomeCents: user.monthly_income_cents,
+    incomeCents: incomeIn(nextMonth),
     expenses: nextMonthExpenses,
+  });
+  const projection = projectMonths({
+    baseCents,
+    extraIncomes,
+    expenses: activeExpenses,
+    currentMonth,
   });
   const trends = buildSpendingTrends(history);
   const monthHref = (month) =>
@@ -80,24 +109,29 @@ export default async function PainelPage({ searchParams }) {
       <main className="dashboard">
         {/* Resumo */}
         <section className="summary">
+          {forecast.totalCents > 0 && (
+            <ForecastCard month={nextMonth} forecast={forecast} />
+          )}
           <BudgetSplit budget={targets} incomeCents={analysis.incomeCents} />
           <SummaryCard
             label="Renda mensal"
             value={formatBRL(analysis.incomeCents)}
+            hint={formatMonthBR(currentMonth)}
           />
           <SummaryCard
             label="Gastos do mês"
             value={formatBRL(analysis.totalCents)}
-            hint="fixos + parcelas + avulsos"
+            hint={formatMonthBR(currentMonth)}
           />
           <SummaryCard
             label="Sobra no mês"
             value={formatBRL(analysis.balanceCents)}
             tone={analysis.balanceCents < 0 ? "negative" : "positive"}
+            hint={formatMonthBR(currentMonth)}
           />
           {/* Renda: entre a divisão da renda e a saúde financeira */}
           <section className="card income-card">
-            <h2>1. Seu salário</h2>
+            <h2>1. Sua renda</h2>
             <IncomeForm
               initialValue={
                 user.monthly_income_cents
@@ -105,16 +139,23 @@ export default async function PainelPage({ searchParams }) {
                   : ""
               }
             />
+            <ExtraIncomes
+              extraIncomes={extraIncomes}
+              defaultMonth={currentMonth}
+            />
           </section>
-          <div className={`card status ${analysis.status.level}`}>
+          <div className={`card status ${diagnosis.status.level}`}>
             <span className="label">Saúde financeira</span>
-            <strong className="status-label">{analysis.status.label}</strong>
-            <p>{analysis.status.message}</p>
+            <strong className="status-label">{diagnosis.status.label}</strong>
+            <span className="muted small">
+              {formatMonthBR(diagnosis.month)}
+            </span>
+            <p>{diagnosis.status.message}</p>
           </div>
-          {forecast.totalCents > 0 && (
-            <ForecastCard month={nextMonth} forecast={forecast} />
-          )}
         </section>
+
+        {/* Projeção (largura total) */}
+        <Projection projection={projection} />
 
         {/* Evolução dos gastos (largura total) */}
         <SpendingTrend trends={trends} />
@@ -197,36 +238,37 @@ export default async function PainelPage({ searchParams }) {
         {/* Diagnóstico */}
         <section className="card">
           <h2>3. Diagnóstico do orçamento</h2>
-          {analysis.incomeCents <= 0 ? (
-            <p className="muted">Informe seu salário para ver o diagnóstico.</p>
+          {diagnosis.incomeCents <= 0 ? (
+            <p className="muted">Informe sua renda para ver o diagnóstico.</p>
           ) : (
             <>
               <p className="muted">
-                Referência {formatBudget(targets)}: até {targets.necessidade}%
-                da renda em necessidades, até {targets.desejo}% em desejos e
-                pelo menos {targets.poupanca}% guardados ou investidos.
+                Com base em {formatMonthBR(diagnosis.month)}. Referência{" "}
+                {formatBudget(targets)}: até {targets.necessidade}% da renda em
+                necessidades, até {targets.desejo}% em desejos e pelo menos{" "}
+                {targets.poupanca}% guardados ou investidos.
               </p>
               <div className="bars">
                 <Bar
                   label="Necessidades"
-                  percent={analysis.percents.necessidade}
+                  percent={diagnosis.percents.necessidade}
                   target={targets.necessidade}
                   max
                 />
                 <Bar
                   label="Desejos / estilo de vida"
-                  percent={analysis.percents.desejo}
+                  percent={diagnosis.percents.desejo}
                   target={targets.desejo}
                   max
                 />
                 <Bar
                   label="Sobra para guardar/investir"
-                  percent={analysis.percents.poupanca}
+                  percent={diagnosis.percents.poupanca}
                   target={targets.poupanca}
                 />
               </div>
 
-              {analysis.byCategory.length > 0 && (
+              {diagnosis.byCategory.length > 0 && (
                 <div className="table-scroll">
                   <table className="table">
                     <thead>
@@ -238,7 +280,7 @@ export default async function PainelPage({ searchParams }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {analysis.byCategory.map((c) => (
+                      {diagnosis.byCategory.map((c) => (
                         <tr
                           key={c.key}
                           className={c.excessCents > 0 ? "over" : ""}
@@ -258,17 +300,17 @@ export default async function PainelPage({ searchParams }) {
               )}
 
               <h3>O que você pode fazer</h3>
-              {analysis.potentialSavingsCents > 0 && (
+              {diagnosis.potentialSavingsCents > 0 && (
                 <p className="highlight">
                   As categorias acima da referência somam{" "}
-                  <strong>{formatBRL(analysis.potentialSavingsCents)}</strong>{" "}
+                  <strong>{formatBRL(diagnosis.potentialSavingsCents)}</strong>{" "}
                   por mês a mais que o recomendado. Nem tudo dá para mudar, e
                   está tudo bem: escolha os ajustes que fazem sentido para a sua
                   realidade.
                 </p>
               )}
               <ul className="suggestions">
-                {analysis.suggestions.map((s, i) => (
+                {diagnosis.suggestions.map((s, i) => (
                   <li key={i} className={`suggestion ${s.priority}`}>
                     <strong>{s.title}</strong>
                     <p>{s.detail}</p>
@@ -286,7 +328,10 @@ export default async function PainelPage({ searchParams }) {
           <MobileDisclosure label="taxas e sugestões">
             {/* As taxas vêm de outro serviço: o resto da página não espera. */}
             <Suspense fallback={<InvestmentsLoading />}>
-              <Investments analysis={analysis} />
+              <Investments
+                analysis={diagnosis}
+                monthLabel={formatMonthBR(diagnosis.month)}
+              />
             </Suspense>
           </MobileDisclosure>
         </section>

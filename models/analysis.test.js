@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeFinances } from "./analysis.js";
+import { analyzeFinances, pickDiagnosis } from "./analysis.js";
 
 const expense = (amountReais, kind, category = "outros") => ({
   description: `${category} ${amountReais}`,
@@ -13,6 +13,29 @@ const normalizeSpaces = (text) => text.replace(/\s/g, " ");
 
 const findSuggestion = (analysis, text) =>
   analysis.suggestions.find((s) => s.title.includes(text));
+
+describe("pickDiagnosis", () => {
+  const month = (totalCents, balanceCents) => ({ totalCents, balanceCents });
+
+  it("usa o próximo mês quando a fatura dele já traz mais gastos", () => {
+    // Mesmo com renda maior e mais sobra em reais no próximo mês.
+    const current = month(750_79, 549_21);
+    const next = month(1749_96, 1750_04);
+    expect(pickDiagnosis(current, next)).toBe(next);
+  });
+
+  it("usa o próximo mês quando a renda dele cai", () => {
+    const current = month(750_79, 2749_21);
+    const next = month(750_79, 549_21);
+    expect(pickDiagnosis(current, next)).toBe(next);
+  });
+
+  it("fica no mês atual quando ele é o mais apertado ou no empate", () => {
+    const current = month(900_00, 100_00);
+    expect(pickDiagnosis(current, month(500_00, 500_00))).toBe(current);
+    expect(pickDiagnosis(current, month(900_00, 100_00))).toBe(current);
+  });
+});
 
 describe("analyzeFinances", () => {
   it("calcula totais, sobra e porcentagens da renda", () => {

@@ -20,7 +20,10 @@ export default function PrivacidadePage() {
           <li>
             Sua senha, de forma embaralhada (hash): não dá para lê-la no banco.
           </li>
-          <li>Sua renda e a divisão que você escolheu para ela.</li>
+          <li>
+            Sua renda, as rendas temporárias que você cadastrar e a divisão que
+            você escolheu para elas.
+          </li>
           <li>
             Seus gastos. Fixos e parcelados excluídos saem da lista, mas
             continuam guardados para a evolução mensal. Avulsos excluídos são

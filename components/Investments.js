@@ -3,7 +3,7 @@ import { getMarketRates } from "@/models/market.js";
 import { formatBRL } from "@/models/money.js";
 
 /** Taxas do Banco Central e sugestões. Use dentro de <Suspense>. */
-export default async function Investments({ analysis }) {
+export default async function Investments({ analysis, monthLabel }) {
   const rates = await getMarketRates();
   const plan = buildInvestmentPlan({ analysis, rates });
 
@@ -40,9 +40,9 @@ export default async function Investments({ analysis }) {
       </ol>
       {analysis.emergency.monthsToReach && (
         <p className="muted">
-          Guardando toda a sobra atual ({formatBRL(analysis.balanceCents)}
-          /mês), sua reserva fica pronta em cerca de{" "}
-          <strong>{analysis.emergency.monthsToReach} meses</strong>.
+          Guardando todo mês a sobra de {monthLabel} (
+          {formatBRL(analysis.balanceCents)}), sua reserva fica pronta em cerca
+          de <strong>{analysis.emergency.monthsToReach} meses</strong>.
         </p>
       )}
 

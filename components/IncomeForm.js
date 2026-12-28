@@ -19,7 +19,7 @@ export default function IncomeForm({ initialValue }) {
         method: "PATCH",
         body: { monthly_income: value },
       });
-      setMessage({ type: "success", text: "Salário atualizado!" });
+      setMessage({ type: "success", text: "Renda atualizada!" });
       router.refresh();
     } catch (err) {
       setMessage({ type: "error", text: err.message });
@@ -31,7 +31,7 @@ export default function IncomeForm({ initialValue }) {
   return (
     <form className="inline-form" onSubmit={handleSubmit}>
       <label className="grow">
-        Salário / renda mensal líquida (R$)
+        Renda fixa mensal, líquida (R$)
         <input
           inputMode="decimal"
           placeholder="Ex.: 3.500,00"

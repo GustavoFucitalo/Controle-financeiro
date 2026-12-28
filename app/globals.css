@@ -946,6 +946,29 @@ select:focus {
 .income-card .grow {
   min-width: 180px;
 }
+.extra-incomes {
+  margin-top: 1rem;
+}
+.extra-incomes .expense-list {
+  margin: 0 0 0.75rem;
+}
+.extra-incomes summary {
+  cursor: pointer;
+  width: fit-content;
+  font-weight: 600;
+}
+.extra-income-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-top: 0.75rem;
+}
+.projection-alert {
+  background: color-mix(in srgb, var(--negative) 12%, transparent);
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+}
 
 .trend {
   display: flex;
