@@ -13,6 +13,7 @@ const PATHS = {
   wallet: "M4 7h15v12H4zM4 7l11-3v3M15 13h4",
   down: "M12 4v11M7 10l5 5 5-5M5 20h14",
   up: "M12 16V5M7 10l5-5 5 5M5 20h14",
+  card: "M3 6h18v12H3zM3 10h18M7 15h3",
   bell: "M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   user: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 3.5-6 8-6s8 2 8 6",

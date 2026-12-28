@@ -35,9 +35,8 @@ export default function ExpenseList({ expenses, today, month, emptyText }) {
 function scheduleText(expense, month) {
   if (expense.recurrence === "avulso") {
     const day = formatDateBR(expense.spent_on);
-    return expense.billed_on
-      ? `${day} · fatura de ${formatDateBR(expense.billed_on)}`
-      : day;
+    const dueOn = expense.card_due_on ?? expense.billed_on;
+    return dueOn ? `${day} · fatura de ${formatDateBR(dueOn)}` : day;
   }
   if (expense.recurrence === "parcelado") {
     const number = installmentNumber(expense, month);

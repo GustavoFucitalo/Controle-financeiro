@@ -6,6 +6,7 @@ import {
   monthBounds,
   monthOf,
   TIME_ZONE,
+  shiftDate,
   toLocalISODate,
 } from "./dates.js";
 import { NotFoundError, ValidationError } from "./errors.js";
@@ -19,13 +20,17 @@ import { isUuid } from "./uuid.js";
 
 const FIELDS = `id, description, amount_cents, category, kind, recurrence, installments,
   to_char(spent_on, 'YYYY-MM-DD') AS spent_on,
-  to_char(billed_on, 'YYYY-MM-DD') AS billed_on, created_at, updated_at`;
+  to_char(billed_on, 'YYYY-MM-DD') AS billed_on,
+  to_char(card_due_on, 'YYYY-MM-DD') AS card_due_on, created_at, updated_at`;
 
 /**
  * Dia em que o avulso conta: o do gasto. Os de faturas importadas antes de
  * 28/12/2026 podem ter `billed_on`, e então contam no vencimento.
  */
 const ONE_OFF_DAY = "COALESCE(expenses.billed_on, expenses.spent_on)";
+
+/** Até quantos meses depois da compra a fatura pode vencer. */
+const MAX_MONTHS_TO_DUE = 2;
 
 function validateSpentOn(value, { recurrence, today }) {
   if (!isValidISODate(value)) {
@@ -40,6 +45,25 @@ function validateSpentOn(value, { recurrence, today }) {
   }
   if (value < "1900-01-01") {
     throw new ValidationError("A data do gasto é antiga demais.");
+  }
+  return value;
+}
+
+/** Vencimento da fatura do cartão em que o avulso é pago, ou null. */
+function validateCardDueOn(value, { recurrence, spentOn }) {
+  if (value === null) return null;
+  if (recurrence !== "avulso") {
+    throw new ValidationError("Só um gasto avulso tem fatura do cartão.");
+  }
+  // Entre a compra e o vencimento passam no máximo dois meses.
+  if (
+    !isValidISODate(value) ||
+    value < spentOn ||
+    value > shiftDate(spentOn, MAX_MONTHS_TO_DUE)
+  ) {
+    throw new ValidationError(
+      "O vencimento da fatura não combina com a compra.",
+    );
   }
   return value;
 }
@@ -100,7 +124,10 @@ function validate(input, { current, today = toLocalISODate() } = {}) {
         ? validateInstallments(input.installments)
         : null;
     // Só o avulso tem fatura: ao mudar de recorrência, o vencimento é limpo.
-    if (recurrence !== "avulso") data.billed_on = null;
+    if (recurrence !== "avulso") {
+      data.billed_on = null;
+      data.card_due_on = null;
+    }
   } else if (input.installments !== undefined) {
     throw new ValidationError(
       "Para mudar o número de parcelas, envie também a recorrência 'parcelado'.",
@@ -118,6 +145,13 @@ function validate(input, { current, today = toLocalISODate() } = {}) {
       input.spent_on ?? current?.spent_on ?? today,
       { recurrence: data.recurrence ?? current?.recurrence, today },
     );
+  }
+
+  if (input.card_due_on !== undefined) {
+    data.card_due_on = validateCardDueOn(input.card_due_on, {
+      recurrence: data.recurrence ?? current?.recurrence,
+      spentOn: data.spent_on ?? current?.spent_on,
+    });
   }
 
   return data;
@@ -194,6 +228,7 @@ async function listHistoryByUser(userId) {
             e.amount_cents,
             to_char(e.spent_on, 'YYYY-MM-DD') AS spent_on,
             to_char(e.billed_on, 'YYYY-MM-DD') AS billed_on,
+            to_char(e.card_due_on, 'YYYY-MM-DD') AS card_due_on,
             to_char((e.deleted_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS ended_on,
             COALESCE(
               (SELECT json_agg(
@@ -236,8 +271,8 @@ async function create(userId, input) {
   // Uma única instrução: o gasto e o primeiro valor do histórico entram juntos.
   const result = await database.query(
     `WITH created AS (
-       INSERT INTO expenses (user_id, description, amount_cents, category, kind, spent_on, recurrence, installments)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${FIELDS}
+       INSERT INTO expenses (user_id, description, amount_cents, category, kind, spent_on, recurrence, installments, card_due_on)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${FIELDS}
      ), history AS (
        INSERT INTO expense_amounts (expense_id, amount_cents, effective_on)
        SELECT id, amount_cents, $6 FROM created WHERE recurrence <> 'avulso'
@@ -252,30 +287,32 @@ async function create(userId, input) {
       data.spent_on,
       data.recurrence,
       data.installments,
+      data.card_due_on ?? null,
     ],
   );
   return result.rows[0];
 }
 
 /**
- * Cria vários gastos de uma fatura, todos ou nenhum. `billed_on` e `import_key`
- * vêm do importador, não da API de gastos. Os que já foram importados são
- * ignorados. Devolve quantos foram criados.
+ * Cria vários gastos de uma fatura, todos ou nenhum. `card_due_on` e
+ * `import_key` vêm do importador. Os que já foram importados são ignorados.
+ * Devolve quantos foram criados.
  */
 async function createMany(userId, inputs) {
   const rows = inputs.map((input) => ({
-    ...validate(input),
-    billed_on: input.billed_on ?? null,
+    // O vencimento já foi conferido com a fatura inteira.
+    ...validate({ ...input, card_due_on: undefined }),
+    card_due_on: input.card_due_on ?? null,
     import_key: input.import_key,
   }));
   const result = await database.query(
     `WITH created AS (
-       INSERT INTO expenses (user_id, description, amount_cents, category, kind, spent_on, recurrence, installments, billed_on, import_key)
-       SELECT $1, description, amount_cents, category, kind, spent_on, recurrence, installments, billed_on, import_key
+       INSERT INTO expenses (user_id, description, amount_cents, category, kind, spent_on, recurrence, installments, card_due_on, import_key)
+       SELECT $1, description, amount_cents, category, kind, spent_on, recurrence, installments, card_due_on, import_key
          FROM jsonb_to_recordset($2::jsonb) AS item(
               description text, amount_cents bigint, category text, kind text,
               spent_on date, recurrence text, installments smallint,
-              billed_on date, import_key text)
+              card_due_on date, import_key text)
        ON CONFLICT (user_id, import_key)
          WHERE import_key IS NOT NULL AND deleted_at IS NULL
          DO NOTHING
