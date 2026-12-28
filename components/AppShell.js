@@ -1,5 +1,6 @@
 import Alerts from "./Alerts.js";
 import DayRefresh from "./DayRefresh.js";
+import Hud from "./Hud.js";
 import Logo from "./Logo.js";
 import MonthPicker from "./MonthPicker.js";
 import Sidebar from "./Sidebar.js";
@@ -25,6 +26,7 @@ export default function AppShell({
         <div className="mobile-brand">
           <Logo />
         </div>
+        <Hud />
         <header className="page-head">
           <div className="page-title">
             <h1>{title}</h1>

@@ -1,6 +1,6 @@
 // Service worker mínimo: permite instalar o app (PWA) e mostra uma página
 // simples quando não há internet. Dados financeiros NUNCA são guardados em cache.
-const CACHE = "fucitalo-shell-v1";
+const CACHE = "fucitalo-shell-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

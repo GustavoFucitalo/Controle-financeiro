@@ -50,7 +50,7 @@ export default async function TransacoesPage({ searchParams }) {
           sign="+"
           cents={incomeCents}
           parts={[
-            { label: "Renda fixa", cents: baseCents, color: "var(--primary)" },
+            { label: "Renda fixa", cents: baseCents, color: "var(--positive)" },
             {
               label: "Temporárias",
               cents: incomeCents - baseCents,

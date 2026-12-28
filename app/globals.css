@@ -1,33 +1,38 @@
-/* Só tema escuro: é a identidade do app. */
+/* Só tema escuro: é a identidade do app. O acabamento está no fim do arquivo. */
 :root {
-  --bg: #070a11;
-  --surface: #0d1119;
-  --raised: #161c28;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --border: #1d2431;
-  --primary: #17d88b;
-  --primary-hover: #4be5a8;
-  --on-primary: #04140d;
-  --positive: #22d98f;
-  --negative: #ff6b57;
-  --warning: #fbbf24;
-  --blue: #3b8ff5;
-  /* Tipos de gasto. Verde, vermelho e laranja já têm outro significado. */
-  --fixed: #93c5fd;
-  --installment: #d8b4fe;
-  --one-off: #f9a8d4;
-  --income-extra: #a7f3d0;
+  --bg: #080707;
+  --surface: #100e0f;
+  --raised: #1b1718;
+  --text: #ece7e3;
+  --muted: #a39a97;
+  --border: #2c2526;
+  /* Vermelho é do app: menu, botões e foco. Gastos e avisos usam laranja. */
+  --primary: #f0413e;
+  --primary-hover: #ff6a63;
+  --on-primary: #120203;
+  --positive: #5fd3b3;
+  --negative: #ff9447;
+  --warning: #f2cf63;
+  --blue: #86aecb;
+  /* Tipos de gasto: aço, areia e rosa seco. */
+  --fixed: #9cc0e0;
+  --installment: #e0b45a;
+  --one-off: #e07f8f;
+  --income-extra: #b9e6d9;
   /* Gráficos: conferidos para daltonismo e contraste sobre --surface. */
-  --flow-income: #12a870;
-  --flow-spent: #f0553a;
-  --cat-1: #e8622c;
-  --cat-2: #3f97f2;
-  --cat-3: #7a4fd6;
-  --cat-4: #0f9a78;
-  --cat-other: #64748b;
-  --radius: 14px;
+  --flow-income: #1f9e8a;
+  --flow-spent: #e0762b;
+  --cat-1: #c9741c;
+  --cat-2: #3f8fe0;
+  --cat-3: #a63d6e;
+  --cat-4: #12987f;
+  --cat-other: #6f6765;
+  --radius: 2px;
   --shadow: none;
+  /* Fontes que já vêm no sistema: nada é baixado de fora. */
+  --mono:
+    "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "Roboto Mono",
+    "DejaVu Sans Mono", monospace;
   color-scheme: dark;
 }
 
@@ -120,7 +125,7 @@ select {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 0.6rem 0.75rem;
   min-width: 0;
 }
@@ -134,7 +139,7 @@ select:focus {
   font: inherit;
   font-weight: 600;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 0.6rem 1rem;
   cursor: pointer;
   text-decoration: none;
@@ -171,7 +176,7 @@ select:focus {
   border-color: var(--negative);
 }
 .btn.danger-solid {
-  background: #b91c1c;
+  background: #b3221f;
   color: #fff;
 }
 .btn.danger-solid:hover {
@@ -350,7 +355,7 @@ select:focus {
 .tag {
   font-size: 0.75rem;
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--muted);
@@ -377,13 +382,13 @@ select:focus {
   position: relative;
   height: 12px;
   background: var(--bg);
-  border-radius: 999px;
+  border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--border);
 }
 .bar-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius);
 }
 .bar-fill.ok {
   background: var(--positive);
@@ -445,7 +450,7 @@ select:focus {
   border-left: 4px solid var(--muted);
   padding: 0.5rem 0.9rem;
   background: var(--bg);
-  border-radius: 0 10px 10px 0;
+  border-radius: 0;
 }
 .suggestion.alta {
   border-left-color: var(--negative);
@@ -473,7 +478,7 @@ select:focus {
 .rate {
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 0.7rem 0.9rem;
   display: flex;
   flex-direction: column;
@@ -594,7 +599,7 @@ select:focus {
   gap: 3px;
   height: 16px;
   margin: 1.25rem 0;
-  border-radius: 999px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .budget-seg {
@@ -637,7 +642,7 @@ select:focus {
   height: 2.5rem;
   color: var(--text);
   background: color-mix(in srgb, var(--part) 35%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .budget-value {
   display: flex;
@@ -664,7 +669,7 @@ select:focus {
   line-height: 1;
   background: var(--raised);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .budget-steps button:hover:not(:disabled) {
@@ -695,7 +700,7 @@ select:focus {
     var(--part) var(--value),
     var(--border) var(--value)
   );
-  border-radius: 999px;
+  border-radius: var(--radius);
 }
 .budget-part input[type="range"]::-moz-range-track {
   height: 8px;
@@ -704,7 +709,7 @@ select:focus {
     var(--part) var(--value),
     var(--border) var(--value)
   );
-  border-radius: 999px;
+  border-radius: var(--radius);
 }
 .budget-part input[type="range"]::-webkit-slider-thumb {
   appearance: none;
@@ -752,7 +757,7 @@ select:focus {
   font-size: 0.88rem;
   background: var(--raised);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .budget-presets button span {
@@ -819,7 +824,7 @@ select:focus {
   gap: 2px;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .segmented button {
   font: inherit;
@@ -828,7 +833,7 @@ select:focus {
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius);
   padding: 0.3rem 0.65rem;
   cursor: pointer;
   white-space: nowrap;
@@ -905,7 +910,7 @@ select:focus {
   position: relative;
   cursor: crosshair;
   touch-action: pan-y;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 .trend-plot:focus-visible {
   outline: 2px solid var(--primary);
@@ -962,7 +967,7 @@ select:focus {
   padding: 0.4rem 0.65rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   box-shadow: 0 4px 16px rgb(15 23 42 / 0.12);
   pointer-events: none;
   white-space: nowrap;
@@ -1070,7 +1075,7 @@ select:focus {
   flex-wrap: wrap;
   padding: 0.6rem 0.9rem;
   border-left: 5px solid var(--recurrence-color);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--recurrence-color) 10%, transparent);
 }
 .group-head h3 {
@@ -1088,7 +1093,7 @@ select:focus {
   text-align: left;
   background: none;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .group-toggle:focus-visible {
@@ -1249,14 +1254,14 @@ select:focus {
 }
 .period-track {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: color-mix(in srgb, var(--muted) 14%, transparent);
 }
 .period-track > span {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--period);
 }
 .period-value {
@@ -1415,7 +1420,7 @@ select:focus {
   text-decoration: none;
   background: none;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .sidebar .nav-item {
@@ -1551,7 +1556,7 @@ select:focus {
   width: 2.75rem;
   height: 2.75rem;
   color: var(--muted);
-  border-radius: 10px;
+  border-radius: var(--radius);
   list-style: none;
   cursor: pointer;
 }
@@ -1591,7 +1596,7 @@ select:focus {
   padding: 0.65rem 0.75rem;
   color: var(--text);
   text-decoration: none;
-  border-radius: 9px;
+  border-radius: var(--radius);
 }
 .alerts-list a:hover {
   background: var(--border);
@@ -1631,7 +1636,7 @@ select:focus {
   height: 2.5rem;
   color: var(--muted);
   background: var(--raised);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .icon-box.blue {
   color: var(--blue);
@@ -1676,7 +1681,7 @@ select:focus {
   height: 3.75rem;
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 17%, transparent);
-  border-radius: 13px;
+  border-radius: var(--radius);
 }
 /* O número diminui para caber no card, em vez de quebrar. */
 .stat-body {
@@ -1959,7 +1964,7 @@ select:focus {
 }
 .total-bar span {
   min-width: 4px;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 .total-parts {
   display: flex;
@@ -2278,4 +2283,187 @@ input[type="file"] {
   .donut-body {
     grid-template-columns: 230px minmax(0, 1fr);
   }
+}
+
+/* Acabamento: um computador antigo em uma sala escura. */
+body {
+  background:
+    radial-gradient(
+      60rem 32rem at 85% -10%,
+      color-mix(in srgb, var(--primary) 13%, transparent),
+      transparent
+    ),
+    repeating-linear-gradient(90deg, #ffffff06 0 1px, transparent 1px 3rem),
+    repeating-linear-gradient(#ffffff06 0 1px, transparent 1px 3rem), var(--bg);
+  background-attachment: fixed;
+}
+/* Linhas de varredura, por cima de tudo e sem atrapalhar os cliques. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: repeating-linear-gradient(#0000 0 2px, #0000001c 2px 4px);
+}
+
+h1,
+h2,
+h3,
+.btn,
+.nav-item,
+label,
+input,
+select,
+.table,
+.amount,
+.stat-value,
+.brand,
+.hud,
+.segmented button,
+.budget-value strong,
+.budget-presets button,
+.total-parts strong,
+.trend-total,
+.trend-y,
+.trend-x,
+.trend-tooltip,
+.flow-legend,
+.donut-center,
+.recent-amount,
+.period-value strong,
+.bar-head > span:last-child,
+.goal-line {
+  font-family: var(--mono);
+}
+h1,
+h2,
+.dashboard .card-head h2 {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.dashboard h2 {
+  font-size: 1.05rem;
+}
+.btn,
+.nav-item,
+.segmented button {
+  letter-spacing: 0.02em;
+}
+.btn.primary {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+/* Marcas nos quatro cantos, como a mira de uma câmera. */
+.card {
+  position: relative;
+}
+.card::after {
+  --mark: linear-gradient(var(--primary) 0 0);
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.75;
+  background:
+    var(--mark) 0 0 / 14px 1px,
+    var(--mark) 0 0 / 1px 14px,
+    var(--mark) 100% 0 / 14px 1px,
+    var(--mark) 100% 0 / 1px 14px,
+    var(--mark) 0 100% / 14px 1px,
+    var(--mark) 0 100% / 1px 14px,
+    var(--mark) 100% 100% / 14px 1px,
+    var(--mark) 100% 100% / 1px 14px;
+  background-repeat: no-repeat;
+}
+
+/* Barras em blocos, como um medidor. */
+.bar-fill,
+.total-bar span,
+.budget-seg,
+.period-track > span {
+  mask: repeating-linear-gradient(90deg, #000 0 6px, #0000 6px 8px);
+}
+.dot {
+  border-radius: 1px;
+}
+
+/* Brilho de fósforo nos números e nas linhas dos gráficos. */
+.stat-value,
+.trend-total,
+.donut-center strong {
+  text-shadow: 0 0 16px color-mix(in srgb, currentcolor 45%, transparent);
+}
+.trend-line {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--primary) 60%, #0000));
+}
+.flow .trend-line {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--line) 70%, #0000));
+}
+.nav-item[aria-current] .icon {
+  filter: drop-shadow(0 0 5px var(--primary));
+}
+
+/* Linha de sistema no topo: onde você está e a hora. */
+.hud {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0.7rem 1.75rem 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.hud-path::before {
+  content: "> ";
+  color: var(--primary);
+}
+.hud-path::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.35em;
+  vertical-align: text-bottom;
+  background: var(--primary);
+  animation: hud-cursor 1.1s steps(1) infinite;
+}
+@keyframes hud-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+@media (max-width: 860px) {
+  .hud {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-path::after,
+  .nav-icon.pending {
+    animation: none;
+  }
+}
+
+/* Telas muito estreitas: o valor desce para a linha de baixo. */
+@container main (max-width: 340px) {
+  .periods li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .period-track {
+    grid-row: auto;
+  }
+  .period-value {
+    text-align: left;
+  }
+  .extra-incomes .expense-item:not(.editing) {
+    flex-wrap: wrap;
+  }
+}
+/* No menu do celular, a letra de terminal deixaria os nomes colados. */
+.bottom-nav > .nav-item {
+  font-family: inherit;
+  letter-spacing: 0;
 }
