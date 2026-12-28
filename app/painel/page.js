@@ -19,14 +19,13 @@ const SHOWN_GOALS = 2;
 export default async function InicioPage({ searchParams }) {
   const panel = await loadPanel(searchParams);
   const { analysis, previous, series, goals, currentMonth } = panel;
-  const values = (key) => series.slice(0, 6).map((p) => p[key]);
 
   return (
     <AppShell
       title={`Olá, ${panel.user.name.split(" ")[0]}!`}
       subtitle={
         analysis.month > currentMonth
-          ? "Esta é a previsão do próximo mês. Novas compras diminuem o saldo."
+          ? "Previsão do próximo mês, com o que já está lançado."
           : "Aqui está um resumo das suas finanças."
       }
       panel={panel}
@@ -39,7 +38,6 @@ export default async function InicioPage({ searchParams }) {
           value={formatBRL(analysis.balanceCents)}
           negative={analysis.balanceCents < 0}
           change={balanceChange(analysis, previous)}
-          values={values("balanceCents")}
         />
         <StatCard
           tone="red"
@@ -49,7 +47,6 @@ export default async function InicioPage({ searchParams }) {
           change={percentChange(analysis.totalCents, previous.totalCents, {
             upIsGood: false,
           })}
-          values={values("totalCents")}
         />
         <StatCard
           tone="blue"
@@ -59,7 +56,6 @@ export default async function InicioPage({ searchParams }) {
           change={percentChange(analysis.incomeCents, previous.incomeCents, {
             upIsGood: true,
           })}
-          values={values("incomeCents")}
         />
       </div>
 

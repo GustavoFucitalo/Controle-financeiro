@@ -160,10 +160,6 @@ export default function FlowChart({ series, month }) {
           </span>
         ))}
       </div>
-      <p className="muted small">
-        Mês atual e previsão dos próximos, com os fixos, as parcelas e uma
-        estimativa dos avulsos.
-      </p>
     </section>
   );
 }

@@ -298,7 +298,7 @@ select:focus {
 }
 .grow {
   flex: 1;
-  min-width: 220px;
+  min-width: min(220px, 100%);
 }
 
 .expense-form {
@@ -534,7 +534,7 @@ select:focus {
   padding-top: 0.9rem;
 }
 
-@media (max-width: 900px) {
+@container main (max-width: 900px) {
   .budget-split {
     grid-column: 1 / -1;
   }
@@ -549,7 +549,7 @@ select:focus {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 520px) {
+@container main (max-width: 520px) {
   .expense-form {
     grid-template-columns: 1fr;
   }
@@ -1021,7 +1021,7 @@ select:focus {
   margin-top: 0.15rem;
 }
 
-@media (max-width: 900px) {
+@container main (max-width: 900px) {
   /* Nome e valor em cima; tipo e categoria embaixo. */
   .statement-items li {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1033,7 +1033,7 @@ select:focus {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 520px) {
+@container main (max-width: 520px) {
   /* No celular o tooltip fica preso dentro do gráfico, sem vazar da tela. */
   .trend-tooltip,
   .trend-tooltip.left {
@@ -1227,7 +1227,7 @@ select:focus {
     gap: 1rem;
   }
 }
-@media (max-width: 700px) {
+@container main (max-width: 700px) {
   .dashboard .card {
     padding: 1.15rem;
   }
@@ -1262,8 +1262,10 @@ select:focus {
   grid-template-columns: 224px minmax(0, 1fr);
   min-height: 100vh;
 }
+/* As regras @container main medem esta coluna, não a janela. */
 .shell-main {
   min-width: 0;
+  container: main / inline-size;
 }
 .brand {
   display: inline-flex;
@@ -1273,9 +1275,9 @@ select:focus {
 .brand-text {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
 }
 .brand-name {
+  line-height: 1.35;
   font-size: 1.45rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -1284,6 +1286,7 @@ select:focus {
   color: var(--primary);
 }
 .brand-sub {
+  line-height: 1.35;
   font-size: 0.8rem;
   letter-spacing: 0.22em;
   color: var(--muted);
@@ -1335,20 +1338,6 @@ select:focus {
   box-shadow: inset 3px 0 var(--primary);
 }
 .nav-item[aria-current] .icon {
-  color: var(--primary);
-}
-.sidebar-quote {
-  margin-top: auto;
-  padding: 1.5rem 0.75rem;
-  text-align: center;
-  font-size: 0.95rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-.sidebar-quote .icon {
-  display: block;
-  margin: 0 auto 0.75rem;
   color: var(--primary);
 }
 .bottom-nav,
@@ -1551,10 +1540,11 @@ select:focus {
   background: color-mix(in srgb, var(--tone) 17%, transparent);
   border-radius: 13px;
 }
+/* O número diminui para caber no card, em vez de quebrar. */
 .stat-body {
-  position: relative;
-  z-index: 1;
+  flex: 1;
   min-width: 0;
+  container-type: inline-size;
 }
 .dashboard .stat h2 {
   margin: 0;
@@ -1564,31 +1554,13 @@ select:focus {
 .stat-value {
   display: block;
   margin: 0.1rem 0 0.2rem;
-  font-size: clamp(1.35rem, 2.1vw, 1.8rem);
+  font-size: clamp(0.9rem, 11.5cqi, 1.75rem);
   letter-spacing: -0.01em;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .stat-body p {
   margin: 0;
-}
-.sparkline {
-  position: absolute;
-  top: 1.1rem;
-  right: 1.1rem;
-  width: 4.75rem;
-  height: 2.9rem;
-}
-.sparkline-line {
-  fill: none;
-  stroke: var(--tone);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.sparkline-area {
-  fill: var(--tone);
-  opacity: 0.1;
 }
 .home-charts,
 .home-bottom {
@@ -1609,8 +1581,19 @@ select:focus {
 .flow-spent {
   --line: var(--flow-spent);
 }
+/* O gráfico ocupa a altura que sobrar ao lado das categorias. */
+.flow {
+  display: flex;
+  flex-direction: column;
+}
 .flow-chart {
-  grid-template-rows: 230px auto;
+  flex: 1;
+  grid-template-rows: minmax(230px, 1fr) auto;
+}
+/* Fora do fluxo, o SVG não impõe a própria proporção à altura. */
+.flow-chart svg {
+  position: absolute;
+  inset: 0;
 }
 .flow .trend-line {
   stroke: var(--line);
@@ -1815,24 +1798,49 @@ select:focus {
   min-width: 0;
 }
 
-@media (max-width: 1180px) {
-  .stats .sparkline {
+.donut-card {
+  container: donut / inline-size;
+}
+.donut-legend li > span:last-child,
+.page-title,
+.category-list strong,
+.expense-name > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.expense-actions > *,
+.disclosures > * {
+  min-width: 0;
+  max-width: 100%;
+}
+input[type="file"] {
+  width: 100%;
+}
+
+/* Tamanhos de tela. Primeiro o menu, que depende da janela. */
+@media (max-width: 1100px) {
+  /* Menu estreito: ícone com o nome embaixo. */
+  .shell {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  .sidebar {
+    gap: 1.25rem;
+    padding: 1.25rem 0.4rem;
+  }
+  .sidebar .brand {
+    justify-content: center;
+    padding: 0;
+  }
+  .sidebar .brand-text {
     display: none;
   }
-  .home-charts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .home-bottom {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .home-bottom .status-card {
-    grid-column: 1 / -1;
-  }
-  .home-charts .donut-body {
-    grid-template-columns: 230px minmax(0, 1fr);
-  }
-  .category-page {
-    grid-template-columns: minmax(0, 1fr);
+  .sidebar .nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    min-height: 3.5rem;
+    padding: 0.3rem 0;
+    font-size: 0.78rem;
   }
 }
 @media (max-width: 860px) {
@@ -1848,38 +1856,10 @@ select:focus {
     padding: 1rem 1rem 0;
   }
   .page-head {
-    flex-wrap: wrap;
-    gap: 0.75rem 1rem;
     padding: 1rem 1rem 0;
   }
   .avatar {
     display: none;
-  }
-  .page-tools {
-    width: 100%;
-    margin: 0;
-    flex-direction: row-reverse;
-    justify-content: space-between;
-  }
-  .month-picker {
-    flex: 1;
-  }
-  .month-picker select {
-    width: 100%;
-  }
-  .stats,
-  .home-bottom {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-  }
-  .stats .sparkline {
-    display: block;
-  }
-  .stat-value {
-    font-size: 1.6rem;
-  }
-  .status-card .btn {
-    margin-top: 1rem;
   }
   .bottom-nav {
     position: fixed;
@@ -1895,9 +1875,10 @@ select:focus {
     flex-direction: column;
     justify-content: center;
     gap: 0.15rem;
+    min-width: 0;
     min-height: 3.4rem;
     padding: 0;
-    font-size: 0.75rem;
+    font-size: clamp(0.62rem, 3.1vw, 0.78rem);
   }
   .bottom-nav > .nav-item[aria-current],
   .bottom-nav > .nav-item.current {
@@ -1910,7 +1891,9 @@ select:focus {
     right: 0.5rem;
     bottom: calc(100% + 0.5rem);
     min-width: 13rem;
+    max-height: calc(100vh - 6rem);
     padding: 0.4rem;
+    overflow-y: auto;
     background: var(--raised);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -1923,16 +1906,67 @@ select:focus {
     bottom: 5.25rem;
   }
 }
-@media (max-width: 520px) {
-  .donut-body,
-  .home-charts .donut-body {
+
+/* Depois o conteúdo, que depende do espaço que sobrou para ele. */
+@container main (max-width: 1000px) {
+  .home-charts,
+  .category-page {
     grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
   }
-  .donut {
-    width: 200px;
+  .home-bottom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .donut-legend {
+  .home-bottom .status-card {
+    grid-column: 1 / -1;
+  }
+  .status-card .btn {
+    margin-top: 1rem;
+  }
+  .stat {
+    gap: 0.9rem;
+  }
+  .stat-icon {
+    width: 2.9rem;
+    height: 2.9rem;
+  }
+}
+@container main (max-width: 860px) {
+  .stat {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stat-body {
+    flex: none;
+  }
+}
+@container main (max-width: 640px) {
+  .stats,
+  .home-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .stat {
+    flex-direction: row;
+    align-items: center;
+  }
+  .stat-body {
+    flex: 1;
+  }
+  .page-head {
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+  }
+  .page-tools {
+    width: 100%;
+    margin: 0;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  .month-picker {
+    flex: 1;
+    min-width: 0;
+  }
+  .month-picker select {
     width: 100%;
   }
   .goal-list li {
@@ -1943,5 +1977,22 @@ select:focus {
   }
   .flow .segmented button {
     flex: 1;
+  }
+}
+@container donut (max-width: 380px) {
+  .donut-body {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .donut {
+    width: min(200px, 100%);
+  }
+  .donut-legend {
+    width: 100%;
+  }
+}
+@container donut (min-width: 560px) {
+  .donut-body {
+    grid-template-columns: 230px minmax(0, 1fr);
   }
 }

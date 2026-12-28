@@ -17,7 +17,7 @@ export default async function CategoriasPage({ searchParams }) {
       panel={panel}
     >
       <div className="category-page">
-        <CategoryDonut analysis={panel.analysis} />
+        <CategoryDonut analysis={panel.analysis} showAmounts />
         <section className="card">
           <div className="card-head">
             <h2>Comparado à sua renda</h2>

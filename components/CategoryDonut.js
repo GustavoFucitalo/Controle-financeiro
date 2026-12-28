@@ -9,8 +9,8 @@ const GAP = 0.7;
 const percentText = (percent) =>
   `${percent.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 
-/** Despesas do mês por categoria. */
-export default function CategoryDonut({ analysis }) {
+/** Despesas do mês por categoria. `showAmounts`: também em reais. */
+export default function CategoryDonut({ analysis, showAmounts = false }) {
   const { totalCents, byCategory, month } = analysis;
   const slices = categorySlices(byCategory, totalCents);
   const offsets = slices.map((_, i) =>
@@ -62,7 +62,8 @@ export default function CategoryDonut({ analysis }) {
                 <span>
                   {s.label}
                   <span className="muted small">
-                    {percentText(s.percent)} · {formatBRL(s.cents)}
+                    {percentText(s.percent)}
+                    {showAmounts && ` · ${formatBRL(s.cents)}`}
                   </span>
                 </span>
               </li>

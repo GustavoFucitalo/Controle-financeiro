@@ -69,12 +69,6 @@ export default function Sidebar() {
           {PAGES.map(link)}
           {logoutButton}
         </nav>
-        <p className="sidebar-quote">
-          <Icon name="trend" size={28} />
-          Disciplina hoje,
-          <br />
-          liberdade amanhã.
-        </p>
       </aside>
 
       <nav
