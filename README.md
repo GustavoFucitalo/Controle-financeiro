@@ -1,9 +1,11 @@
-# 💰 Controle Financeiro
+# Fucítalo Finance
 
 App web de controle financeiro pessoal, instalável no Windows 10/11 como aplicativo (PWA).
 
 - Cadastro e login de usuários (senha com hash bcrypt, sessão em cookie `httpOnly`)
-- Salário / renda mensal
+- Renda mensal fixa e rendas temporárias (ex.: um auxílio por 4 meses)
+- Projeção dos próximos 12 meses
+- Metas, com quanto já foi juntado
 - Gastos ilimitados, com categoria e tipo (**necessidade** ou **desejo**), editáveis
 - Cálculo da sobra (renda − gastos)
 - Diagnóstico de saúde financeira pela regra **50/30/20** e limites por categoria
@@ -93,6 +95,8 @@ public/              manifest, service worker e ícones do PWA
 | PATCH          | `/api/v1/user/profile`       | Alterar nome e e-mail (e-mail pede a senha) |
 | PATCH          | `/api/v1/user/password`      | Trocar a senha e encerrar as outras sessões |
 | GET            | `/api/v1/user/export`        | Baixar os gastos em CSV                     |
+| GET / POST     | `/api/v1/extra-incomes`      | Listar / criar renda temporária             |
+| DELETE         | `/api/v1/extra-incomes/:id`  | Excluir renda temporária                    |
 | GET / POST     | `/api/v1/expenses`           | Listar / criar gasto                        |
 | PATCH / DELETE | `/api/v1/expenses/:id`       | Editar / excluir gasto                      |
 | POST           | `/api/v1/statements/preview` | Ler a fatura do cartão (CSV), sem salvar    |

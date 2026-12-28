@@ -15,12 +15,16 @@ import {
   validateInstallments,
 } from "./installments.js";
 import { parseToCents } from "./money.js";
+import { isUuid } from "./uuid.js";
 
 const FIELDS = `id, description, amount_cents, category, kind, recurrence, installments,
   to_char(spent_on, 'YYYY-MM-DD') AS spent_on,
   to_char(billed_on, 'YYYY-MM-DD') AS billed_on, created_at, updated_at`;
 
-/** Dia em que o avulso conta: o vencimento da fatura ou o dia do gasto. */
+/**
+ * Dia em que o avulso conta: o do gasto. Os de faturas importadas antes de
+ * 28/12/2026 podem ter `billed_on`, e então contam no vencimento.
+ */
 const ONE_OFF_DAY = "COALESCE(expenses.billed_on, expenses.spent_on)";
 
 function validateSpentOn(value, { recurrence, today }) {
@@ -349,12 +353,8 @@ async function remove(userId, id) {
   if (result.rowCount === 0) throw new NotFoundError("Gasto não encontrado.");
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function assertUuid(id) {
-  if (!UUID_RE.test(String(id)))
-    throw new NotFoundError("Gasto não encontrado.");
+  if (!isUuid(id)) throw new NotFoundError("Gasto não encontrado.");
 }
 
 const expense = {

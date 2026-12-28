@@ -16,7 +16,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-# Controle Financeiro
+# Fucítalo Finance
 
 App web de controle financeiro pessoal, distribuído como PWA (instalável no Windows 10/11).
 

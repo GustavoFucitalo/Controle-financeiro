@@ -72,30 +72,56 @@ describe("preview", () => {
 });
 
 describe("importItems", () => {
-  it("conta os avulsos no mês do vencimento, com a data da compra", async () => {
-    expect(await importAll()).toEqual({ imported: 4, month: "2027-01" });
+  it("conta cada compra no mês dela e as parcelas no vencimento", async () => {
+    const content = `${CONTENT}\n2026-11-29,Padaria,"9,50"`;
+    expect(await importAll({ ...statement, content })).toEqual({
+      imported: 5,
+      month: "2026-12",
+    });
 
-    const january = await listMonth("2027-01");
-    expect(january.filter((e) => e.recurrence === "avulso")).toEqual([
+    const november = await listMonth("2026-11");
+    expect(november).toEqual([
+      expect.objectContaining({ description: "Padaria", billed_on: null }),
+    ]);
+    const december = await listMonth("2026-12");
+    expect(december.filter((e) => e.recurrence === "avulso")).toEqual([
       expect.objectContaining({
         description: "Cinemark Centro",
         amount_cents: 58_00,
         category: "lazer",
         spent_on: "2026-12-14",
-        billed_on: "2027-01-09",
+        billed_on: null,
       }),
       expect.objectContaining({ description: "Uber" }),
       expect.objectContaining({ description: "Uber" }),
     ]);
-    // Em dezembro só vale a 1ª parcela, que venceu naquele mês.
-    expect(await listMonth("2026-12")).toEqual([
+    // A parcela 2/5 vence em janeiro; a 1ª venceu em dezembro.
+    expect(await listMonth("2027-01")).toEqual([
       expect.objectContaining({
         description: "Loja",
         installments: 5,
         spent_on: "2026-12-09",
-        billed_on: null,
       }),
     ]);
+  });
+
+  it("mostra o mês da fatura quando só há parcelas", async () => {
+    const content = 'date,title,amount\n2026-12-07,Loja - Parcela 2/5,"112,27"';
+    expect(await importAll({ ...statement, content })).toEqual({
+      imported: 1,
+      month: "2027-01",
+    });
+  });
+
+  it("não repete um gasto que contava no vencimento e mudou de mês", async () => {
+    await importAll();
+    await database.query(
+      `UPDATE expenses SET billed_on = '2027-01-09'
+        WHERE user_id = $1 AND recurrence = 'avulso'`,
+      [userId],
+    );
+    const { items } = await importer.preview(userId, statement);
+    expect(items.filter((i) => i.status === "new")).toEqual([]);
   });
 
   it("não repete os gastos ao importar a mesma fatura de novo", async () => {
@@ -104,7 +130,7 @@ describe("importItems", () => {
     const input = { ...statement, selections };
     expect((await importer.importItems(userId, input)).imported).toBe(4);
     expect((await importer.importItems(userId, input)).imported).toBe(0);
-    expect(await listMonth("2027-01")).toHaveLength(4);
+    expect(await listMonth("2026-12")).toHaveLength(4);
   });
 
   it("não repete com duas importações ao mesmo tempo", async () => {
@@ -154,7 +180,7 @@ describe("importItems", () => {
       content: "date,title,amount\n2026-12-14,Loja\u0000A,10.00",
     });
     expect(result.imported).toBe(1);
-    const [saved] = await listMonth("2027-01");
+    const [saved] = await listMonth("2026-12");
     expect(saved.description).toBe("Loja A");
   });
 
@@ -205,9 +231,13 @@ describe("importItems", () => {
 
   it("limpa o vencimento quando o avulso vira fixo", async () => {
     await importAll();
-    const [oneOff] = (await listMonth("2027-01")).filter(
-      (e) => e.recurrence === "avulso",
+    // Como ficavam os avulsos das importações antigas.
+    const { rows } = await database.query(
+      `UPDATE expenses SET billed_on = '2027-01-09'
+        WHERE user_id = $1 AND recurrence = 'avulso' RETURNING id`,
+      [userId],
     );
+    const [oneOff] = rows;
     expect(
       await expense.update(userId, oneOff.id, { recurrence: "mensal" }),
     ).toMatchObject({ recurrence: "mensal", billed_on: null });

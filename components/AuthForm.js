@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { apiRequest } from "@/lib/api.js";
+import Logo from "./Logo.js";
+import SessionNotice from "./SessionNotice.js";
 
 export default function AuthForm({ mode }) {
   const router = useRouter();
@@ -32,12 +34,18 @@ export default function AuthForm({ mode }) {
 
   return (
     <form className="card auth-card" onSubmit={handleSubmit}>
+      <Logo />
       <h1>{isSignup ? "Criar conta" : "Entrar"}</h1>
       <p className="muted">
         {isSignup
           ? "Comece a organizar seu dinheiro em poucos minutos."
           : "Bem-vindo de volta! Acesse seu controle financeiro."}
       </p>
+      {!isSignup && (
+        <Suspense>
+          <SessionNotice />
+        </Suspense>
+      )}
 
       {isSignup && (
         <label>

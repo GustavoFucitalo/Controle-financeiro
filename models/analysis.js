@@ -86,6 +86,17 @@ export function analyzeFinances({
   };
 }
 
+/**
+ * Qual mês usar no diagnóstico. O próximo, se ele já tem mais gastos (compras
+ * no cartão só pesam na fatura) ou menos sobra; senão, o atual.
+ */
+export function pickDiagnosis(current, next) {
+  const nextIsTighter =
+    next.totalCents > current.totalCents ||
+    next.balanceCents < current.balanceCents;
+  return nextIsTighter ? next : current;
+}
+
 function getStatus({ incomeCents, balance, percents, targets }) {
   if (incomeCents <= 0) {
     return {

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api.js";
 import { CATEGORIES, KINDS, RECURRENCES } from "@/models/categories.js";
-import { formatDateBR, formatMonthBR, monthOf } from "@/models/dates.js";
+import { formatDateBR, formatMonthBR } from "@/models/dates.js";
 import {
   installmentNumber,
   lastInstallmentMonth,
@@ -13,8 +13,11 @@ import {
   MIN_INSTALLMENTS,
 } from "@/models/installments.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
+import DateField from "./DateField.js";
+import { CategoryIcon } from "./Icon.js";
 
-export default function ExpenseList({ expenses, today, emptyText }) {
+/** `month`: o mês mostrado, para dizer em que parcela cada compra está. */
+export default function ExpenseList({ expenses, today, month, emptyText }) {
   if (expenses.length === 0) {
     return <p className="muted empty">{emptyText}</p>;
   }
@@ -22,14 +25,14 @@ export default function ExpenseList({ expenses, today, emptyText }) {
   return (
     <ul className="expense-list">
       {expenses.map((e) => (
-        <ExpenseItem key={e.id} expense={e} today={today} />
+        <ExpenseItem key={e.id} expense={e} today={today} month={month} />
       ))}
     </ul>
   );
 }
 
 /** Quando o gasto acontece: dia, início ou em que parcela está. */
-function scheduleText(expense, today) {
+function scheduleText(expense, month) {
   if (expense.recurrence === "avulso") {
     const day = formatDateBR(expense.spent_on);
     return expense.billed_on
@@ -37,7 +40,7 @@ function scheduleText(expense, today) {
       : day;
   }
   if (expense.recurrence === "parcelado") {
-    const number = installmentNumber(expense, monthOf(today));
+    const number = installmentNumber(expense, month);
     const current =
       number < 1
         ? `Começa em ${formatDateBR(expense.spent_on)}`
@@ -47,7 +50,7 @@ function scheduleText(expense, today) {
   return `Desde ${formatDateBR(expense.spent_on)}`;
 }
 
-function ExpenseItem({ expense, today }) {
+function ExpenseItem({ expense, today, month }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(null);
@@ -122,6 +125,7 @@ function ExpenseItem({ expense, today }) {
         <form className="expense-form" onSubmit={save}>
           <input
             aria-label="Descrição"
+            maxLength={120}
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             required
@@ -133,13 +137,13 @@ function ExpenseItem({ expense, today }) {
             onChange={(e) => setForm({ ...form, amount: e.target.value })}
             required
           />
-          <input
-            aria-label="Data do gasto"
+          <DateField
+            label="Data do gasto"
+            hideLabel
             type="date"
             value={form.spent_on}
             max={maxSpentOn(form.recurrence, today)}
-            onChange={(e) => setForm({ ...form, spent_on: e.target.value })}
-            required
+            onChange={(date) => setForm({ ...form, spent_on: date })}
           />
           <select
             aria-label="Recorrência"
@@ -199,8 +203,20 @@ function ExpenseItem({ expense, today }) {
             >
               Cancelar
             </button>
+            <button
+              type="button"
+              className="btn danger small"
+              onClick={remove}
+              disabled={pending}
+            >
+              Excluir
+            </button>
           </div>
-          {error && <p className="error span-all">{error}</p>}
+          {error && (
+            <p className="error span-all" role="alert">
+              {error}
+            </p>
+          )}
         </form>
       </li>
     );
@@ -208,37 +224,30 @@ function ExpenseItem({ expense, today }) {
 
   return (
     <li className="expense-item">
-      <div>
-        <strong>{expense.description}</strong>
-        <span className="tags">
-          <span className="tag">
-            {CATEGORIES[expense.category]?.label ?? expense.category}
+      <div className="expense-name">
+        <CategoryIcon category={expense.category} />
+        <div>
+          <strong>{expense.description}</strong>
+          <span className="muted small expense-date">
+            {CATEGORIES[expense.category]?.label ?? expense.category} ·{" "}
+            {scheduleText(expense, month)}
           </span>
-          <span className={`tag ${expense.kind}`}>{KINDS[expense.kind]}</span>
-        </span>
-        <span className="muted small expense-date">
-          {scheduleText(expense, today)}
-        </span>
+        </div>
       </div>
       <div className="expense-right">
         <span className="amount">
           {expense.installments && `${expense.installments}x `}
           {formatBRL(expense.amount_cents)}
         </span>
-        <button
-          className="btn ghost small"
-          onClick={startEdit}
-          disabled={pending}
-        >
-          Editar
-        </button>
-        <button
-          className="btn danger small"
-          onClick={remove}
-          disabled={pending}
-        >
-          Excluir
-        </button>
+        {!expense.locked && (
+          <button
+            className="btn ghost small"
+            onClick={startEdit}
+            aria-label={`Editar ${expense.description}`}
+          >
+            Editar
+          </button>
+        )}
       </div>
       {error && <p className="error">{error}</p>}
     </li>

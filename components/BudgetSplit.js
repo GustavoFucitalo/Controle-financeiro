@@ -1,54 +1,61 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { apiRequest } from "@/lib/api.js";
 import {
   BUDGET_PARTS,
+  BUDGET_PRESETS,
+  changeBudgetPart,
   formatBudget,
   isSuggestedBudget,
-  SUGGESTED_BUDGET,
 } from "@/models/budget.js";
 import { formatBRL } from "@/models/money.js";
+import Icon from "./Icon.js";
 
-const toInputs = (budget) =>
-  Object.fromEntries(BUDGET_PARTS.map(({ key }) => [key, String(budget[key])]));
-
-const toNumber = (text) => {
-  const n = Number(text);
-  return text.trim() !== "" && Number.isFinite(n) ? n : 0;
+const PART_INFO = {
+  necessidade: { icon: "home", hint: "Contas, mercado, transporte" },
+  desejo: { icon: "heart", hint: "Lazer, compras, assinaturas" },
+  poupanca: { icon: "trend", hint: "Reserva e investimentos" },
 };
 
-/** Card com a divisão da renda: sugestão 50/30/20 ou porcentagens do usuário. */
+/**
+ * Divisão da renda, ajustada com controles deslizantes. Mexer em uma parte
+ * compensa nas outras, então a soma é sempre 100%.
+ */
 export default function BudgetSplit({ budget, incomeCents }) {
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [inputs, setInputs] = useState(() => toInputs(budget));
+  const [saved, setSaved] = useState(budget);
+  const [draft, setDraft] = useState(budget);
   const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
+  // Enquanto arrasta, a conta parte sempre da divisão do início do gesto:
+  // assim, ir e voltar com o controle não bagunça as outras partes.
+  const dragStart = useRef(null);
 
-  const draft = Object.fromEntries(
-    BUDGET_PARTS.map(({ key }) => [key, toNumber(inputs[key])]),
-  );
-  const shown = editing ? draft : budget;
-  const total = draft.necessidade + draft.desejo + draft.poupanca;
-  const allIntegers = BUDGET_PARTS.every(
-    ({ key }) =>
-      Number.isInteger(draft[key]) && draft[key] >= 0 && draft[key] <= 100,
-  );
-  const valid = allIntegers && total === 100;
-  const suggested = isSuggestedBudget(budget);
+  const changed = formatBudget(draft) !== formatBudget(saved);
 
-  async function save(next) {
+  function update(next) {
+    setDraft(next);
+    setError("");
+    setStatus("");
+  }
+
+  const endDrag = () => {
+    dragStart.current = null;
+  };
+
+  async function save() {
     setPending(true);
     setError("");
     try {
       await apiRequest("/api/v1/user", {
         method: "PATCH",
-        body: { budget: next },
+        body: { budget: draft },
       });
-      setEditing(false);
-      setInputs(toInputs(next));
+      setSaved(draft);
+      setStatus("Divisão salva.");
       router.refresh();
     } catch (err) {
       setError(err.message);
@@ -57,138 +64,153 @@ export default function BudgetSplit({ budget, incomeCents }) {
     }
   }
 
-  function startEditing() {
-    setInputs(toInputs(budget));
-    setError("");
-    setEditing(true);
-  }
-
-  function cancel() {
-    setInputs(toInputs(budget));
-    setError("");
-    setEditing(false);
-  }
-
-  function handleSubmit(event) {
-    event.preventDefault();
-    if (valid) save(draft);
-  }
-
   return (
-    <div className="card budget-split">
-      <div className="budget-head">
-        <span className="label">Divisão da renda</span>
-        <span className={`tag ${suggested ? "suggested" : "custom"}`}>
-          {suggested ? "Sugerida" : "Personalizada"}
+    <section className="card budget-split">
+      <div className="card-head">
+        <h2>
+          <Icon name="pie" />
+          Divisão da sua renda
+        </h2>
+        <span
+          className={`tag ${isSuggestedBudget(draft) ? "suggested" : "custom"}`}
+        >
+          {isSuggestedBudget(draft) ? "Sugerida" : "Personalizada"}
         </span>
       </div>
+      <p className="muted">
+        Arraste para mudar. As outras partes se ajustam para fechar em 100%.
+      </p>
 
-      <div
-        className="budget-track"
-        role="img"
-        aria-label={`Divisão ${formatBudget(shown)}`}
-      >
+      <div className="budget-track" aria-hidden="true">
         {BUDGET_PARTS.map(({ key }) => (
           <div
             key={key}
-            className={`budget-seg ${key}`}
-            style={{ width: `${Math.min(Math.max(shown[key], 0), 100)}%` }}
+            className={`budget-seg budget-${key}`}
+            style={{ width: `${draft[key]}%` }}
           />
         ))}
       </div>
 
-      {!editing ? (
-        <>
-          <ul className="budget-list">
-            {BUDGET_PARTS.map(({ key, label }) => (
-              <li key={key}>
-                <span className={`dot ${key}`} aria-hidden="true" />
-                <span className="grow-text">{label}</span>
-                <strong>{budget[key]}%</strong>
-                {incomeCents > 0 && (
-                  <span className="muted small budget-amount">
-                    {formatBRL(Math.round((incomeCents * budget[key]) / 100))}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p className="muted small">
-            {suggested
-              ? "Sugestão 50/30/20: um bom ponto de partida. Ajuste à sua realidade."
-              : `Você está usando a sua própria divisão (${formatBudget(budget)}).`}
-          </p>
-          <div className="budget-actions">
-            <button
-              type="button"
-              className="btn ghost small"
-              onClick={startEditing}
-            >
-              Personalizar
-            </button>
-            {!suggested && (
+      <div className="budget-parts">
+        {BUDGET_PARTS.map(({ key, label }) => {
+          const value = draft[key];
+          const amount = formatBRL(Math.round((incomeCents * value) / 100));
+          const change = (n) =>
+            update(changeBudgetPart(dragStart.current ?? draft, key, n));
+          return (
+            <div key={key} className={`budget-part budget-${key}`}>
+              <div className="budget-part-head">
+                <span className="budget-icon">
+                  <Icon name={PART_INFO[key].icon} size={20} />
+                </span>
+                <div>
+                  <strong>{label}</strong>
+                  <span className="muted small">{PART_INFO[key].hint}</span>
+                </div>
+              </div>
+              <div className="budget-value">
+                <div>
+                  <strong>{value}%</strong>
+                  {incomeCents > 0 && (
+                    <span className="muted small">{amount} por mês</span>
+                  )}
+                </div>
+                <div className="budget-steps">
+                  <button
+                    type="button"
+                    aria-label={`Diminuir ${label}`}
+                    disabled={value <= 0}
+                    onClick={() => change(value - 1)}
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Aumentar ${label}`}
+                    disabled={value >= 100}
+                    onClick={() => change(value + 1)}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={value}
+                aria-label={label}
+                aria-valuetext={
+                  incomeCents > 0 ? `${value}%, ${amount} por mês` : `${value}%`
+                }
+                style={{ "--value": `${value}%` }}
+                onPointerDown={() => {
+                  dragStart.current = draft;
+                }}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onBlur={endDrag}
+                onChange={(e) => change(Number(e.target.value))}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="budget-foot">
+        <div
+          className="budget-presets"
+          role="group"
+          aria-label="Divisões prontas"
+        >
+          {BUDGET_PRESETS.map((preset) => {
+            const selected =
+              formatBudget(preset.budget) === formatBudget(draft);
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                className={selected ? "selected" : ""}
+                aria-pressed={selected}
+                onClick={() => update(preset.budget)}
+              >
+                {preset.label} <span>{formatBudget(preset.budget)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="budget-actions">
+          <span className="positive small" role="status">
+            {status}
+          </span>
+          {changed && (
+            <>
               <button
                 type="button"
                 className="btn ghost small"
                 disabled={pending}
-                onClick={() => save(SUGGESTED_BUDGET)}
+                onClick={() => update(saved)}
               >
-                {pending ? "Salvando..." : "Usar 50/30/20"}
+                Cancelar
               </button>
-            )}
-          </div>
-        </>
-      ) : (
-        <form className="budget-form" onSubmit={handleSubmit}>
-          {BUDGET_PARTS.map(({ key, label }) => (
-            <label key={key} className="budget-field">
-              <span>
-                <span className={`dot ${key}`} aria-hidden="true" /> {label}
-              </span>
-              <span className="percent-input">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={inputs[key]}
-                  onChange={(e) =>
-                    setInputs((prev) => ({ ...prev, [key]: e.target.value }))
-                  }
-                  required
-                />
-                %
-              </span>
-            </label>
-          ))}
-
-          <p className={`small ${valid ? "positive" : "negative"}`}>
-            Total: {total}%
-            {allIntegers && total < 100 && ` (faltam ${100 - total}%)`}
-            {allIntegers && total > 100 && ` (passou ${total - 100}%)`}
-            {!allIntegers && " (use números inteiros de 0 a 100)"}
-          </p>
-
-          <div className="budget-actions">
-            <button className="btn primary small" disabled={pending || !valid}>
-              {pending ? "Salvando..." : "Salvar"}
-            </button>
-            <button type="button" className="btn ghost small" onClick={cancel}>
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn ghost small"
-              onClick={() => setInputs(toInputs(SUGGESTED_BUDGET))}
-            >
-              Sugestão 50/30/20
-            </button>
-          </div>
-        </form>
+              <button
+                type="button"
+                className="btn primary small"
+                disabled={pending}
+                onClick={save}
+              >
+                {pending ? "Salvando..." : "Salvar divisão"}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
       )}
-
-      {error && <p className="error">{error}</p>}
-    </div>
+    </section>
   );
 }

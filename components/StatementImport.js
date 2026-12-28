@@ -7,6 +7,7 @@ import { CATEGORIES } from "@/models/categories.js";
 import { formatDateBR, formatMonthBR } from "@/models/dates.js";
 import { formatBRL } from "@/models/money.js";
 import { MAX_STATEMENT_CHARS } from "@/models/statement.js";
+import DateField from "./DateField.js";
 
 const IGNORED_TEXTS = {
   imported: "Já importado",
@@ -87,10 +88,10 @@ export default function StatementImport() {
       });
       setItems(null);
       setNotice(
-        `${imported} ${imported === 1 ? "gasto importado" : "gastos importados"} da fatura de ${formatMonthBR(month)}.`,
+        `${imported} ${imported === 1 ? "gasto importado" : "gastos importados"}. Mostrando ${formatMonthBR(month)}.`,
       );
-      // Mostra os avulsos do mês da fatura, que pode não ser o atual.
-      router.push(`/painel?mes=${month}`, { scroll: false });
+      // Mostra o mês da compra mais recente, que pode não ser o atual.
+      router.push(`/painel/transacoes?mes=${month}`, { scroll: false });
       router.refresh();
     });
 
@@ -107,33 +108,34 @@ export default function StatementImport() {
   const totalCents = selected.reduce((sum, i) => sum + i.amount_cents, 0);
 
   return (
-    <details className="statement-import">
-      <summary>Importar fatura do cartão (CSV do Nubank)</summary>
+    <details className="disclosure statement-import">
+      <summary className="btn ghost">Importar fatura</summary>
+      <p className="muted small">
+        Use o arquivo CSV da fatura do cartão do Nubank.
+      </p>
       <form className="statement-file" onSubmit={review}>
         <label className="grow">
           Arquivo da fatura
           <input type="file" accept=".csv,text/csv" onChange={handleFile} />
         </label>
-        <label>
-          Vencimento da fatura
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => {
-              setDueDate(e.target.value);
-              // As parcelas são calculadas a partir do vencimento.
-              setItems(null);
-            }}
-            required
-          />
-        </label>
+        <DateField
+          label="Vencimento da fatura"
+          type="date"
+          value={dueDate}
+          onChange={(date) => {
+            setDueDate(date);
+            // As parcelas são calculadas a partir do vencimento.
+            setItems(null);
+          }}
+        />
         <button className="btn primary" disabled={pending || !content}>
           {pending && !items ? "Lendo..." : "Revisar gastos"}
         </button>
       </form>
       <p className="muted small">
-        Nada é salvo antes de você confirmar, e o arquivo não fica guardado. Os
-        gastos contam no mês do vencimento.
+        Nada é salvo antes de você confirmar, e o arquivo não fica guardado.
+        Cada compra conta no mês em que foi feita; as parcelas, no mês em que
+        vencem.
       </p>
 
       {items && (

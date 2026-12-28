@@ -20,15 +20,26 @@ export default function PrivacidadePage() {
           <li>
             Sua senha, de forma embaralhada (hash): não dá para lê-la no banco.
           </li>
-          <li>Sua renda e a divisão que você escolheu para ela.</li>
+          <li>
+            Sua renda, as rendas temporárias que você cadastrar e a divisão que
+            você escolheu para elas.
+          </li>
           <li>
             Seus gastos. Fixos e parcelados excluídos saem da lista, mas
             continuam guardados para a evolução mensal. Avulsos excluídos são
             apagados na hora.
           </li>
           <li>
+            Suas metas: nome, tipo, valor e quanto você já juntou. As excluídas
+            são apagadas na hora.
+          </li>
+          <li>
             Um cookie que mantém você conectado por até 30 dias. É o único que
             usamos.
+          </li>
+          <li>
+            Preferências de tela, como o menu recolhido. Ficam só no seu
+            navegador.
           </li>
           <li>
             Um código gerado a partir do seu e-mail e do endereço da sua rede
@@ -47,14 +58,15 @@ export default function PrivacidadePage() {
         <h2>Quem consegue ver</h2>
         <p>
           Outros usuários não têm acesso aos seus dados. Quem administra o app e
-          o banco de dados consegue, tecnicamente, ler a renda e os gastos
-          guardados. As empresas que hospedam o site e o banco processam esses
-          dados para o app funcionar e podem registrar acessos, como o seu IP.
+          o banco de dados consegue, tecnicamente, ler a renda, as metas e os
+          gastos guardados. As empresas que hospedam o site e o banco processam
+          esses dados para o app funcionar e podem registrar acessos, como o seu
+          IP.
         </p>
 
         <h2>Suas escolhas</h2>
         <p>
-          Em <Link href="/conta">Minha conta</Link> você pode:
+          Em <Link href="/conta">Configurações</Link> você pode:
         </p>
         <ul>
           <li>corrigir seu nome e e-mail;</li>

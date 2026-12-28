@@ -55,10 +55,11 @@ const MONTH_NAMES = [
 
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
-/** Mês "AAAA-MM" válido (entre 1900 e 9999). */
+/** Mês "AAAA-MM" válido (entre 1900 e 2199). */
 export function isValidMonth(text) {
   const match = MONTH_RE.exec(String(text));
-  return Boolean(match) && Number(match[1]) >= 1900;
+  const year = Number(match?.[1]);
+  return year >= 1900 && year <= 2199;
 }
 
 /** Mês "AAAA-MM" de um dia "AAAA-MM-DD". */
@@ -85,6 +86,12 @@ export function shiftDate(isoDate, delta) {
   const sameDay = `${month}${isoDate.slice(7)}`;
   const lastDay = lastDayOfMonth(month);
   return sameDay < lastDay ? sameDay : lastDay;
+}
+
+/** Soma `delta` dias: "2026-12-31" + 1 → "2027-01-01". */
+export function shiftDay(isoDate, delta) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
 }
 
 /** Último dia do mês: "2026-02" → "2026-02-28". */

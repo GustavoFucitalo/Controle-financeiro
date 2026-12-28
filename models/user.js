@@ -5,7 +5,7 @@ import { hashPassword } from "./password.js";
 const PUBLIC_FIELDS =
   "id, name, email, monthly_income_cents, budget_needs_percent, budget_wants_percent, budget_savings_percent, created_at, updated_at";
 
-/** Regras de tamanho da senha (72 é o limite do bcrypt). */
+/** Regras de tamanho da senha (o bcrypt ignora o que passa de 72 bytes). */
 function validatePassword(input) {
   const rawPassword = String(input ?? "");
   if (rawPassword.length < 8) {
@@ -14,10 +14,10 @@ function validatePassword(input) {
       `Use pelo menos 8 caracteres (você digitou ${rawPassword.length}).`,
     );
   }
-  if (rawPassword.length > 72) {
+  if (Buffer.byteLength(rawPassword) > 72) {
     throw new ValidationError(
       "A senha está longa demais.",
-      `Use no máximo 72 caracteres (você digitou ${rawPassword.length}).`,
+      "Use no máximo 72 caracteres. Acentos e emojis contam como mais de um.",
     );
   }
 }

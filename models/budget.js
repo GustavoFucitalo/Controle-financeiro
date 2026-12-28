@@ -14,6 +14,35 @@ export const BUDGET_PARTS = [
   { key: "poupanca", label: "Guardar / investir" },
 ];
 
+/** Divisões prontas para começar. */
+export const BUDGET_PRESETS = [
+  { label: "Equilíbrio", budget: SUGGESTED_BUDGET },
+  {
+    label: "Contas pesadas",
+    budget: { necessidade: 70, desejo: 20, poupanca: 10 },
+  },
+  {
+    label: "Guardar mais",
+    budget: { necessidade: 50, desejo: 20, poupanca: 30 },
+  },
+];
+
+/** De onde sai (ou para onde vai) a diferença ao mudar cada parte. */
+const COMPENSATION = {
+  necessidade: ["desejo", "poupanca"],
+  desejo: ["poupanca", "necessidade"],
+  poupanca: ["desejo", "necessidade"],
+};
+
+/** Muda uma parte e compensa nas outras, para a soma continuar em 100. */
+export function changeBudgetPart(budget, key, value) {
+  const target = Math.min(100, Math.max(0, Math.round(value)));
+  const [first, second] = COMPENSATION[key];
+  const rest = 100 - target;
+  const kept = Math.min(budget[second], rest);
+  return { ...budget, [key]: target, [first]: rest - kept, [second]: kept };
+}
+
 /** Converte as colunas do usuário no formato usado pela análise. */
 export function budgetFromUser(user) {
   return {

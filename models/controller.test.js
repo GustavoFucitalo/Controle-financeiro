@@ -36,14 +36,28 @@ describe("withErrorHandler", () => {
     expect(JSON.stringify(console.error.mock.calls)).not.toContain(SECRET);
   });
 
-  it.each(["22P05", "22021"])(
-    "trata caractere recusado pelo banco (%s) como dado inválido",
+  it.each(["22P05", "22021", "22007", "22008", "22009"])(
+    "trata caractere ou data recusados pelo banco (%s) como dado inválido",
     async (code) => {
       const response = await run(Object.assign(new Error("x"), { code }));
       expect(response.status).toBe(400);
       expect(console.error).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("withErrorHandler com o banco fora do ar", () => {
+  it.each([
+    "timeout exceeded when trying to connect",
+    "Connection terminated unexpectedly",
+  ])("responde 503 para %j", async (message) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await withErrorHandler(async () => {
+      throw new Error(message);
+    })();
+    expect(response.status).toBe(503);
+    vi.restoreAllMocks();
+  });
 });
 
 describe("readJson", () => {

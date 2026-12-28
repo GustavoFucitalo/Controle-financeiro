@@ -66,10 +66,16 @@ const CONNECTION_CODES = new Set([
   "57P01", // servidor encerrou a conexão
   "57P03", // servidor ainda iniciando
 ]);
+// O pool e o driver não dão código a estes erros.
+const CONNECTION_MESSAGE =
+  /DATABASE_URL|timeout exceeded when trying to connect|Connection terminated/;
 const SCHEMA_CODES = new Set(["42P01", "42703"]); // tabela/coluna inexistente
 const INVALID_DATA_CODES = new Set([
   "22001", // texto longo demais
   "22003", // número fora do intervalo
+  "22007", // data em formato inválido
+  "22008", // data fora do intervalo
+  "22009", // idem
   "22P02", // formato inválido
   "22P05", // caractere que o banco não aceita
   "22021", // idem
@@ -102,7 +108,7 @@ function translate(error) {
   }
   if (
     CONNECTION_CODES.has(code) ||
-    String(error?.message ?? "").includes("DATABASE_URL")
+    CONNECTION_MESSAGE.test(String(error?.message ?? ""))
   ) {
     return new ServiceUnavailableError(
       "Não conseguimos nos conectar ao banco de dados agora.",
