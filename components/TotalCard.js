@@ -14,6 +14,7 @@ export default function TotalCard({
   parts,
   children,
 }) {
+  const value = `${cents > 0 ? `${sign} ` : ""}${formatBRL(cents)}`;
   const shown = parts.filter((p) => p.cents > 0);
   return (
     <section className={`card total-card ${tone}`}>
@@ -23,9 +24,8 @@ export default function TotalCard({
         </span>
         <div className="stat-body">
           <h2>{title}</h2>
-          <strong className="stat-value">
-            {cents > 0 && `${sign} `}
-            {formatBRL(cents)}
+          <strong className="stat-value" style={{ "--chars": value.length }}>
+            {value}
           </strong>
         </div>
       </div>

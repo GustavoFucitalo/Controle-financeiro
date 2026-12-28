@@ -28,6 +28,8 @@
   --cat-4: #12987f;
   --cat-other: #6f6765;
   --radius: 2px;
+  /* Largura máxima do conteúdo: preenche até um monitor de 1920px. */
+  --page: 112rem;
   --shadow: none;
   /* Fontes que já vêm no sistema: nada é baixado de fora. */
   --mono:
@@ -38,6 +40,11 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Em monitores maiores tudo cresce junto, para não ficar miúdo. */
+html {
+  font-size: clamp(100%, 0.55rem + 0.42vw, 150%);
 }
 
 body {
@@ -876,7 +883,7 @@ select:focus {
 }
 .trend-y {
   position: relative;
-  min-width: 3.2rem;
+  min-width: 4.5rem;
 }
 .trend-y span,
 .trend-x span {
@@ -1172,7 +1179,7 @@ select:focus {
 
 /* Painel: um número principal, seções calmas e detalhes sob demanda */
 .dashboard {
-  max-width: 1320px;
+  max-width: var(--page);
   padding: 1.5rem 1.75rem 3rem;
   gap: 1.25rem;
 }
@@ -1239,7 +1246,7 @@ select:focus {
 .periods li {
   --period: var(--positive);
   display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr) 13.5rem;
+  grid-template-columns: 11rem minmax(0, 1fr) 16rem;
   align-items: center;
   gap: 0.25rem 1rem;
 }
@@ -1356,7 +1363,7 @@ select:focus {
 /* Estrutura: menu lateral, topo e conteúdo */
 .shell {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: 14rem minmax(0, 1fr);
   min-height: 100vh;
 }
 /* As regras @container main medem esta coluna, não a janela. */
@@ -1502,7 +1509,7 @@ select:focus {
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  max-width: 1320px;
+  max-width: var(--page);
   margin: 0 auto;
   padding: 1.5rem 1.75rem 0;
 }
@@ -1697,7 +1704,8 @@ select:focus {
 .stat-value {
   display: block;
   margin: 0.1rem 0 0.2rem;
-  font-size: clamp(0.9rem, 11.5cqi, 1.75rem);
+  /* A letra diminui conforme o número cresce, para caber em uma linha. */
+  font-size: clamp(0.75rem, calc(160cqi / var(--chars, 14)), 1.75rem);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -1952,7 +1960,7 @@ select:focus {
 }
 .total-card .stat-value {
   margin: 0;
-  font-size: clamp(0.9rem, 11.5cqi, 1.9rem);
+  font-size: clamp(0.75rem, calc(160cqi / var(--chars, 14)), 1.9rem);
   line-height: 1.3;
   color: var(--tone);
 }
@@ -2216,7 +2224,7 @@ input[type="file"] {
     flex-direction: column;
     align-items: stretch;
   }
-  .stat-body {
+  .stat .stat-body {
     flex: none;
   }
 }
@@ -2230,7 +2238,7 @@ input[type="file"] {
     flex-direction: row;
     align-items: center;
   }
-  .stat-body {
+  .stat .stat-body {
     flex: 1;
   }
   .page-head {
@@ -2409,7 +2417,7 @@ h2,
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  max-width: 1320px;
+  max-width: var(--page);
   margin: 0 auto;
   padding: 0.7rem 1.75rem 0;
   font-size: 0.75rem;
@@ -2444,6 +2452,58 @@ h2,
   .hud-path::after,
   .nav-icon.pending {
     animation: none;
+  }
+}
+
+/* Formulário da renda temporária: botões e erro ocupam a linha inteira. */
+.extra-income-form .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.extra-income-form > .actions,
+.extra-income-form > .error {
+  grid-column: 1 / -1;
+}
+
+/* Quem está logado instala o app pelo menu: nada cobre o conteúdo. */
+body:has(.shell) .install-slot {
+  display: none;
+}
+
+/* Bastante espaço: colunas lado a lado, em vez de cards esticados. */
+@container main (min-width: 1000px) {
+  .dashboard.account {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container main (min-width: 1350px) {
+  .dashboard.wide-side,
+  .dashboard.wide-even {
+    display: grid;
+    align-items: start;
+  }
+  .dashboard.wide-side {
+    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+  }
+  .dashboard.wide-even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wide-side .totals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Coluna estreita: o botão vai para baixo e o valor usa a linha toda. */
+  .wide-side .total-card.with-action .total-head {
+    padding-right: 0;
+  }
+  .wide-side .total-card .disclosure > summary {
+    position: static;
+    margin-top: 1rem;
+  }
+  /* Com uma tabela aberta, o card usa a largura toda. */
+  .wide-even > :has(details[open] .table-scroll) {
+    grid-column: 1 / -1;
   }
 }
 

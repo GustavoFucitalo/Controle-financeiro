@@ -63,6 +63,27 @@ async function create(userId, input) {
   return result.rows[0];
 }
 
+/** Substitui todos os campos da renda. */
+async function update(userId, id, input) {
+  if (!isUuid(id)) throw new NotFoundError("Renda não encontrada.");
+  const data = validate(input);
+  const result = await database.query(
+    `UPDATE extra_incomes
+        SET description = $3, amount_cents = $4, start_month = $5, end_month = $6
+      WHERE id = $1 AND user_id = $2 RETURNING ${FIELDS}`,
+    [
+      id,
+      userId,
+      data.description,
+      data.amount_cents,
+      `${data.start_month}-01`,
+      `${data.end_month}-01`,
+    ],
+  );
+  if (result.rowCount === 0) throw new NotFoundError("Renda não encontrada.");
+  return result.rows[0];
+}
+
 async function remove(userId, id) {
   const result = isUuid(id)
     ? await database.query(
@@ -73,6 +94,6 @@ async function remove(userId, id) {
   if (result.rowCount === 0) throw new NotFoundError("Renda não encontrada.");
 }
 
-const extraIncome = { listByUser, create, remove };
+const extraIncome = { listByUser, create, update, remove };
 
 export default extraIncome;

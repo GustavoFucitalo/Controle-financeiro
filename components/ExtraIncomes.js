@@ -4,83 +4,21 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api.js";
 import { formatMonthBR } from "@/models/dates.js";
-import { formatBRL } from "@/models/money.js";
+import { centsToInput, formatBRL } from "@/models/money.js";
+
+const PATH = "/api/v1/extra-incomes";
 
 /** Rendas que valem só por alguns meses, somadas à renda fixa. */
 export default function ExtraIncomes({ extraIncomes, defaultMonth }) {
-  const router = useRouter();
-  const emptyForm = {
-    description: "",
-    amount: "",
-    start_month: defaultMonth,
-    end_month: defaultMonth,
-  };
-  const [form, setForm] = useState(emptyForm);
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-
-  async function run(action) {
-    setPending(true);
-    setError("");
-    try {
-      await action();
-      router.refresh();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  const add = (event) => {
-    event.preventDefault();
-    run(async () => {
-      await apiRequest("/api/v1/extra-incomes", { method: "POST", body: form });
-      setForm(emptyForm);
-    });
-  };
-
-  const remove = (item) => {
-    if (!confirm(`Excluir a renda temporária "${item.description}"?`)) return;
-    run(() =>
-      apiRequest(`/api/v1/extra-incomes/${item.id}`, { method: "DELETE" }),
-    );
-  };
-
-  const field = (name) => ({
-    value: form[name],
-    onChange: (e) => setForm({ ...form, [name]: e.target.value }),
-    required: true,
-  });
+  // Muda a cada renda adicionada, para o formulário voltar vazio.
+  const [added, setAdded] = useState(0);
 
   return (
     <div className="extra-incomes">
       {extraIncomes.length > 0 && (
         <ul className="expense-list">
           {extraIncomes.map((item) => (
-            <li key={item.id} className="expense-item">
-              <div>
-                <strong>{item.description}</strong>
-                <span className="muted small expense-date">
-                  {item.start_month === item.end_month
-                    ? `Só em ${formatMonthBR(item.start_month)}`
-                    : `De ${formatMonthBR(item.start_month)} a ${formatMonthBR(item.end_month)}`}
-                </span>
-              </div>
-              <div className="expense-right">
-                <span className="amount">
-                  + {formatBRL(item.amount_cents)}/mês
-                </span>
-                <button
-                  type="button"
-                  className="btn danger small"
-                  onClick={() => remove(item)}
-                  disabled={pending}
-                >
-                  Excluir
-                </button>
-              </div>
-            </li>
+            <ExtraIncomeItem key={item.id} item={item} />
           ))}
         </ul>
       )}
@@ -91,50 +29,172 @@ export default function ExtraIncomes({ extraIncomes, defaultMonth }) {
           Para o que tem data para acabar, como um auxílio. O valor soma à renda
           fixa só nesses meses.
         </p>
-        <form className="extra-income-form" onSubmit={add}>
-          <label>
-            Descrição
-            <input
-              placeholder="Ex.: Auxílio, freela..."
-              maxLength={120}
-              {...field("description")}
-            />
-          </label>
-          <label>
-            Valor por mês (R$)
-            <input
-              inputMode="decimal"
-              placeholder="0,00"
-              {...field("amount")}
-            />
-          </label>
-          <label>
-            Primeiro mês
-            <input
-              type="month"
-              placeholder="AAAA-MM"
-              {...field("start_month")}
-            />
-          </label>
-          <label>
-            Último mês
-            <input
-              type="month"
-              placeholder="AAAA-MM"
-              min={form.start_month}
-              {...field("end_month")}
-            />
-          </label>
-          <button className="btn primary" disabled={pending}>
-            {pending ? "Salvando..." : "Adicionar"}
-          </button>
-        </form>
+        <ExtraIncomeForm
+          key={added}
+          initial={{
+            description: "",
+            amount: "",
+            start_month: defaultMonth,
+            end_month: defaultMonth,
+          }}
+          path={PATH}
+          method="POST"
+          submitText="Adicionar"
+          onDone={() => setAdded(added + 1)}
+        />
       </details>
+    </div>
+  );
+}
+
+function ExtraIncomeItem({ item }) {
+  const [editing, setEditing] = useState(false);
+  const close = () => setEditing(false);
+
+  if (editing) {
+    return (
+      <li className="expense-item editing">
+        <ExtraIncomeForm
+          initial={{
+            description: item.description,
+            amount: centsToInput(item.amount_cents),
+            start_month: item.start_month,
+            end_month: item.end_month,
+          }}
+          path={`${PATH}/${item.id}`}
+          method="PUT"
+          submitText="Salvar"
+          onDone={close}
+          onCancel={close}
+        />
+      </li>
+    );
+  }
+
+  return (
+    <li className="expense-item">
+      <div>
+        <strong>{item.description}</strong>
+        <span className="muted small expense-date">
+          {item.start_month === item.end_month
+            ? `Só em ${formatMonthBR(item.start_month)}`
+            : `De ${formatMonthBR(item.start_month)} a ${formatMonthBR(item.end_month)}`}
+        </span>
+      </div>
+      <div className="expense-right">
+        <span className="amount">+ {formatBRL(item.amount_cents)}/mês</span>
+        <button
+          type="button"
+          className="btn ghost small"
+          aria-label={`Editar ${item.description}`}
+          onClick={() => setEditing(true)}
+        >
+          Editar
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/** Com `onCancel`, edita uma renda que já existe e também pode excluí-la. */
+function ExtraIncomeForm({
+  initial,
+  path,
+  method,
+  submitText,
+  onDone,
+  onCancel,
+}) {
+  const router = useRouter();
+  const [form, setForm] = useState(initial);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function send(options) {
+    setPending(true);
+    setError("");
+    try {
+      await apiRequest(path, options);
+      onDone();
+      router.refresh();
+    } catch (err) {
+      setError(err.message);
+      setPending(false);
+    }
+  }
+
+  const save = (event) => {
+    event.preventDefault();
+    send({ method, body: form });
+  };
+  const remove = () => {
+    if (confirm(`Excluir a renda temporária "${initial.description}"?`)) {
+      send({ method: "DELETE" });
+    }
+  };
+  const field = (name) => ({
+    value: form[name],
+    onChange: (e) => setForm({ ...form, [name]: e.target.value }),
+    required: true,
+  });
+
+  return (
+    <form className="extra-income-form" onSubmit={save}>
+      <label>
+        Descrição
+        <input
+          placeholder="Ex.: Auxílio, freela..."
+          maxLength={120}
+          {...field("description")}
+        />
+      </label>
+      <label>
+        Valor por mês (R$)
+        <input inputMode="decimal" placeholder="0,00" {...field("amount")} />
+      </label>
+      <label>
+        Primeiro mês
+        <input type="month" placeholder="AAAA-MM" {...field("start_month")} />
+      </label>
+      <label>
+        Último mês
+        <input
+          type="month"
+          placeholder="AAAA-MM"
+          min={form.start_month}
+          {...field("end_month")}
+        />
+      </label>
+      <div className="actions">
+        <button className="btn primary small" disabled={pending}>
+          {pending ? "Salvando..." : submitText}
+        </button>
+        {onCancel && (
+          <>
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={onCancel}
+              disabled={pending}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn danger small"
+              onClick={remove}
+              disabled={pending}
+            >
+              Excluir
+            </button>
+          </>
+        )}
+      </div>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-    </div>
+    </form>
   );
 }

@@ -19,7 +19,10 @@ export default function StatCard({
       </span>
       <div className="stat-body">
         <h2>{label}</h2>
-        <strong className={`stat-value ${negative ? "negative" : ""}`}>
+        <strong
+          className={`stat-value ${negative ? "negative" : ""}`}
+          style={{ "--chars": value.length }}
+        >
           {value}
         </strong>
         {change && (

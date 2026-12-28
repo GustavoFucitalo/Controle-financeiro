@@ -59,6 +59,37 @@ describe("renda temporária", () => {
     expect(await extraIncome.listByUser(userId)).toEqual([]);
   });
 
+  it("edita a própria, mas não a de outro usuário", async () => {
+    const { id } = await extraIncome.create(userId, benefit());
+    const changes = benefit({ amount: "2.500,00", end_month: "2027-06" });
+    const otherUserId = await createUser();
+    for (const [owner, target] of [
+      [otherUserId, id],
+      [userId, "123"],
+    ]) {
+      await expect(
+        extraIncome.update(owner, target, changes),
+      ).rejects.toMatchObject({ name: "NotFoundError" });
+    }
+    await expect(
+      extraIncome.update(userId, id, benefit({ end_month: "2026-12" })),
+    ).rejects.toMatchObject({ name: "ValidationError" });
+    expect((await extraIncome.listByUser(userId))[0].amount_cents).toBe(
+      2200_00,
+    );
+
+    await extraIncome.update(userId, id, changes);
+    expect(await extraIncome.listByUser(userId)).toEqual([
+      {
+        id,
+        description: "Auxílio",
+        amount_cents: 2500_00,
+        start_month: "2027-01",
+        end_month: "2027-06",
+      },
+    ]);
+  });
+
   it("exclui a própria, mas não a de outro usuário", async () => {
     const { id } = await extraIncome.create(userId, benefit());
     const otherUserId = await createUser();

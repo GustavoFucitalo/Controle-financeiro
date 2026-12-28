@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { setInstallPrompt } from "@/lib/install.js";
+import InstallButton from "./InstallButton.js";
 
 /**
  * Registra o service worker (necessário para instalar o app no Windows 10/11
- * pelo Edge ou Chrome) e mostra um botão "Instalar app" quando o navegador permite.
+ * pelo Edge ou Chrome) e guarda o convite de instalação do navegador. O botão
+ * daqui é o das páginas sem menu; nas outras, ele fica dentro do menu.
  */
 export default function PwaSetup() {
-  const [installEvent, setInstallEvent] = useState(null);
-
   useEffect(() => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -16,9 +17,9 @@ export default function PwaSetup() {
 
     const onPrompt = (event) => {
       event.preventDefault();
-      setInstallEvent(event);
+      setInstallPrompt(event);
     };
-    const onInstalled = () => setInstallEvent(null);
+    const onInstalled = () => setInstallPrompt(null);
 
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
@@ -28,17 +29,5 @@ export default function PwaSetup() {
     };
   }, []);
 
-  if (!installEvent) return null;
-
-  return (
-    <button
-      className="btn install"
-      onClick={async () => {
-        await installEvent.prompt();
-        setInstallEvent(null);
-      }}
-    >
-      ⬇ Instalar app
-    </button>
-  );
+  return <InstallButton className="btn install" />;
 }

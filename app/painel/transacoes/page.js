@@ -41,6 +41,7 @@ export default async function TransacoesPage({ searchParams }) {
       title="Transações"
       subtitle="O que entra e o que sai em cada mês."
       panel={panel}
+      className="wide-side"
     >
       <div className="totals">
         <TotalCard

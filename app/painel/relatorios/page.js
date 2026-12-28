@@ -14,6 +14,7 @@ export default async function RelatoriosPage({ searchParams }) {
       title="Relatórios"
       subtitle="Como você chegou até aqui e o que vem pela frente."
       panel={panel}
+      className="wide-even"
       showMonth={false}
     >
       <Projection projection={panel.projection} />

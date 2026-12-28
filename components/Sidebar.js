@@ -10,6 +10,7 @@ import {
   subscribeToMenu,
 } from "@/lib/menu.js";
 import Icon from "./Icon.js";
+import InstallButton from "./InstallButton.js";
 import Logo from "./Logo.js";
 import useDropdown from "./useDropdown.js";
 
@@ -111,6 +112,7 @@ export default function Sidebar({ userName }) {
           </summary>
           <div className="user-menu-list">
             {link(SETTINGS)}
+            <InstallButton className="nav-item" />
             {logoutButton}
           </div>
         </details>
@@ -122,7 +124,7 @@ export default function Sidebar({ userName }) {
         >
           <Icon name="panel" />
           <span className="nav-label">
-            {collapsed ? "Abrir menu" : "Recolher menu"}
+            {collapsed ? "Abrir menu" : "Recolher"}
           </span>
         </button>
       </aside>
@@ -134,6 +136,7 @@ export default function Sidebar({ userName }) {
       >
         <div className="bottom-more" id="bottom-more" hidden={!open}>
           {extras.map(link)}
+          <InstallButton className="nav-item" />
           {logoutButton}
         </div>
         {PAGES.filter((p) => p.main).map(link)}

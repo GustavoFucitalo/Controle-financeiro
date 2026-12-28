@@ -18,6 +18,7 @@ export default async function MetasPage({ searchParams }) {
       title="Metas"
       subtitle="O que você quer conquistar e quanto falta."
       panel={panel}
+      className="wide-even"
     >
       <Goals goals={goals} />
 
