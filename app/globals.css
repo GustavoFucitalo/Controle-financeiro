@@ -1437,3 +1437,49 @@ select:focus {
     text-align: right;
   }
 }
+
+/* Abas do painel: grudam logo abaixo do topo ao rolar. */
+.panel-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.panel-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: 0 1.1rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.panel-tabs a:hover {
+  color: var(--text);
+}
+.panel-tabs a[aria-current] {
+  color: var(--text);
+  border-bottom-color: var(--primary);
+}
+.panel-tabs a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -4px;
+}
+/* Só as abas ficam fixas; o topo rola junto com a página. */
+.topbar:has(+ .panel-tabs) {
+  position: relative;
+  border-bottom: 0;
+}
+@media (max-width: 520px) {
+  .panel-tabs a {
+    flex: 1;
+    justify-content: center;
+    padding: 0 0.5rem;
+  }
+}

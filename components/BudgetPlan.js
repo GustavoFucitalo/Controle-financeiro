@@ -8,7 +8,16 @@ const SHOWN_SUGGESTIONS = 2;
 /** Compara os gastos do mês com a divisão da renda e sugere o que fazer. */
 export default function BudgetPlan({ analysis }) {
   const { incomeCents, targets, percents, byCategory, suggestions } = analysis;
-  if (incomeCents <= 0) return null;
+  if (incomeCents <= 0) {
+    return (
+      <section className="card">
+        <h2>Para onde vai sua renda</h2>
+        <p className="muted">
+          Informe sua renda no Resumo para comparar com seus gastos.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="card">

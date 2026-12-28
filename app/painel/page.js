@@ -9,6 +9,7 @@ import ExtraIncomes from "@/components/ExtraIncomes.js";
 import IncomeForm from "@/components/IncomeForm.js";
 import Investments, { InvestmentsLoading } from "@/components/Investments.js";
 import Overview from "@/components/Overview.js";
+import PanelTabs, { PANEL_TABS } from "@/components/PanelTabs.js";
 import Projection from "@/components/Projection.js";
 import StatementImport from "@/components/StatementImport.js";
 import SpendingTrend from "@/components/SpendingTrend.js";
@@ -42,7 +43,8 @@ export default async function PainelPage({ searchParams }) {
   const today = toLocalISODate();
   const currentMonth = monthOf(today);
   const nextMonth = shiftMonth(currentMonth, 1);
-  const { mes } = await searchParams;
+  const { mes, aba } = await searchParams;
+  const tab = PANEL_TABS.some(({ key }) => key === aba) ? aba : "resumo";
   const chosenMonth = isValidMonth(mes) && mes <= nextMonth ? mes : null;
 
   const [
@@ -96,126 +98,143 @@ export default async function PainelPage({ searchParams }) {
     (e) => e.recurrence === "parcelado",
   );
   const oneOffExpenses = shownExpenses.filter((e) => e.recurrence === "avulso");
-  const monthHref = (month) => `/painel?mes=${month}`;
+  const monthHref = (month) => `/painel?aba=gastos&mes=${month}`;
 
   return (
     <div className="app">
       <Topbar user={user} />
 
+      <PanelTabs current={tab} />
+
       <main className="dashboard">
-        <Overview
-          analysis={analysis}
-          isForecast={analysis.month === nextMonth}
-          incomeEditor={
-            <>
-              <IncomeForm
-                initialValue={baseCents ? centsToInput(baseCents) : ""}
-              />
-              <ExtraIncomes
-                extraIncomes={extraIncomes}
-                defaultMonth={currentMonth}
-              />
-            </>
-          }
-        />
-
-        <Projection projection={projection} />
-
-        <section className="card">
-          <h2>Seus gastos</h2>
-          <div className="expense-actions">
-            <details className="disclosure">
-              <summary className="btn primary">Adicionar gasto</summary>
-              <ExpenseForm today={today} shownMonth={shownMonth} />
-            </details>
-            <StatementImport />
-          </div>
-
-          <ExpenseGroup
-            recurrence="mensal"
-            title="Fixos"
-            summary={`${formatBRL(sumCents(fixedExpenses))} por mês`}
-          >
-            <ExpenseList
-              expenses={fixedExpenses}
-              today={today}
-              emptyText="Nenhum gasto fixo ainda. Cadastre aluguel, contas e assinaturas como “Fixo (todo mês)”."
+        {tab === "resumo" && (
+          <>
+            <Overview
+              analysis={analysis}
+              isForecast={analysis.month === nextMonth}
+              incomeEditor={
+                <>
+                  <IncomeForm
+                    initialValue={baseCents ? centsToInput(baseCents) : ""}
+                  />
+                  <ExtraIncomes
+                    extraIncomes={extraIncomes}
+                    defaultMonth={currentMonth}
+                  />
+                </>
+              }
             />
-          </ExpenseGroup>
 
-          <ExpenseGroup
-            recurrence="parcelado"
-            title="Parcelados"
-            summary={installmentSummary(installmentExpenses, upcoming)}
-          >
-            <ExpenseList
-              expenses={[...installmentExpenses, ...upcoming]}
-              today={today}
-              emptyText="Nenhuma parcela neste mês. Cadastre compras parceladas e dívidas como “Parcelado”."
-            />
-          </ExpenseGroup>
+            <Projection projection={projection} />
 
-          <ExpenseGroup
-            recurrence="avulso"
-            title="Avulsos"
-            summary={formatBRL(sumCents(oneOffExpenses))}
-            controls={
-              <nav className="month-nav" aria-label="Mês dos gastos avulsos">
-                <Link
-                  className="btn ghost small"
-                  href={monthHref(shiftMonth(shownMonth, -1))}
-                  scroll={false}
-                  aria-label="Mês anterior"
-                >
-                  ‹
-                </Link>
-                <span className="month-name">{formatMonthBR(shownMonth)}</span>
-                {shownMonth < nextMonth ? (
+            <SpendingTrend trends={buildSpendingTrends(history)} />
+          </>
+        )}
+
+        {tab === "gastos" && (
+          <section className="card">
+            <h2>Seus gastos</h2>
+            <div className="expense-actions">
+              <details className="disclosure">
+                <summary className="btn primary">Adicionar gasto</summary>
+                <ExpenseForm today={today} shownMonth={shownMonth} />
+              </details>
+              <StatementImport />
+            </div>
+
+            <ExpenseGroup
+              recurrence="mensal"
+              title="Fixos"
+              summary={`${formatBRL(sumCents(fixedExpenses))} por mês`}
+            >
+              <ExpenseList
+                expenses={fixedExpenses}
+                today={today}
+                emptyText="Nenhum gasto fixo ainda. Cadastre aluguel, contas e assinaturas como “Fixo (todo mês)”."
+              />
+            </ExpenseGroup>
+
+            <ExpenseGroup
+              recurrence="parcelado"
+              title="Parcelados"
+              summary={installmentSummary(installmentExpenses, upcoming)}
+            >
+              <ExpenseList
+                expenses={[...installmentExpenses, ...upcoming]}
+                today={today}
+                emptyText="Nenhuma parcela neste mês. Cadastre compras parceladas e dívidas como “Parcelado”."
+              />
+            </ExpenseGroup>
+
+            <ExpenseGroup
+              recurrence="avulso"
+              title="Avulsos"
+              summary={formatBRL(sumCents(oneOffExpenses))}
+              controls={
+                <nav className="month-nav" aria-label="Mês dos gastos avulsos">
                   <Link
                     className="btn ghost small"
-                    href={monthHref(shiftMonth(shownMonth, 1))}
+                    href={monthHref(shiftMonth(shownMonth, -1))}
                     scroll={false}
-                    aria-label="Próximo mês"
+                    aria-label="Mês anterior"
                   >
-                    ›
+                    ‹
                   </Link>
-                ) : (
-                  <span className="btn ghost small disabled" aria-hidden="true">
-                    ›
+                  <span className="month-name">
+                    {formatMonthBR(shownMonth)}
                   </span>
-                )}
-              </nav>
-            }
-          >
-            <ExpenseList
-              expenses={oneOffExpenses}
-              today={today}
-              emptyText={`Nenhum gasto avulso em ${formatMonthBR(shownMonth)}.`}
-            />
-          </ExpenseGroup>
-        </section>
-
-        <BudgetPlan analysis={analysis} />
-
-        <SpendingTrend trends={buildSpendingTrends(history)} />
-
-        <section className="card">
-          <h2>Guardar e investir</h2>
-          <p className="muted">
-            Opções de baixo risco, com as taxas de hoje e uma simulação de 12
-            meses.
-          </p>
-          <details className="disclosure more">
-            <summary className="btn ghost">Ver taxas e sugestões</summary>
-            {/* As taxas vêm de outro serviço: o resto da página não espera. */}
-            <Suspense fallback={<InvestmentsLoading />}>
-              <Investments
-                analysis={analysis}
-                monthLabel={formatMonthBR(analysis.month)}
+                  {shownMonth < nextMonth ? (
+                    <Link
+                      className="btn ghost small"
+                      href={monthHref(shiftMonth(shownMonth, 1))}
+                      scroll={false}
+                      aria-label="Próximo mês"
+                    >
+                      ›
+                    </Link>
+                  ) : (
+                    <span
+                      className="btn ghost small disabled"
+                      aria-hidden="true"
+                    >
+                      ›
+                    </span>
+                  )}
+                </nav>
+              }
+            >
+              <ExpenseList
+                expenses={oneOffExpenses}
+                today={today}
+                emptyText={`Nenhum gasto avulso em ${formatMonthBR(shownMonth)}.`}
               />
-            </Suspense>
-          </details>
-        </section>
+            </ExpenseGroup>
+          </section>
+        )}
+
+        {tab === "planejar" && (
+          <>
+            <BudgetPlan analysis={analysis} />
+
+            <section className="card">
+              <h2>Guardar e investir</h2>
+              <p className="muted">
+                Opções de baixo risco, com as taxas de hoje e uma simulação de
+                12 meses.
+              </p>
+              <details className="disclosure more">
+                <summary className="btn ghost">Ver taxas e sugestões</summary>
+                {/* As taxas vêm de outro serviço: o resto da página não espera. */}
+                <Suspense fallback={<InvestmentsLoading />}>
+                  <Investments
+                    analysis={analysis}
+                    monthLabel={formatMonthBR(analysis.month)}
+                  />
+                </Suspense>
+              </details>
+            </section>
+          </>
+        )}
       </main>
     </div>
   );
