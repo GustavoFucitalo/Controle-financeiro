@@ -1311,22 +1311,25 @@ select:focus {
   font-weight: 600;
 }
 
-/* O gasto sob o mouse (ou com o foco do teclado) acende na cor do grupo:
-   um contorno de cantos cortados por trás da linha, sem mexer no texto. */
-.expense-group .expense-item:not(.editing) {
+/* O item sob o mouse (ou com o foco do teclado) acende na sua cor: um contorno
+   de cantos cortados por trás dele, sem mexer no texto. `--glow` é a cor;
+   `--glow-x` e `--glow-y`, quanto o contorno passa do item. */
+.glow {
+  --glow-x: 0.75rem;
+  --glow-y: 0px;
   position: relative;
   isolation: isolate;
 }
-.expense-group .expense-item:not(.editing)::before,
-.expense-group .expense-item:not(.editing)::after {
+.glow::before,
+.glow::after {
   --cut: 9px;
   content: "";
   position: absolute;
-  inset: 0 -0.75rem;
+  inset: calc(-1 * var(--glow-y)) calc(-1 * var(--glow-x));
   z-index: -2;
   opacity: 0;
   pointer-events: none;
-  background: var(--recurrence-color);
+  background: var(--glow);
   clip-path: polygon(
     var(--cut) 0,
     calc(100% - var(--cut)) 0,
@@ -1338,23 +1341,39 @@ select:focus {
     0 var(--cut)
   );
 }
-.expense-group .expense-item:not(.editing)::after {
-  inset: 1px calc(1px - 0.75rem) 1px calc(4px - 0.75rem);
+.glow::after {
+  inset: calc(1px - var(--glow-y)) calc(1px - var(--glow-x))
+    calc(1px - var(--glow-y)) calc(4px - var(--glow-x));
   z-index: -1;
-  background: color-mix(in srgb, var(--recurrence-color) 8%, var(--surface));
-  box-shadow: inset 0 0 22px
-    color-mix(in srgb, var(--recurrence-color) 30%, transparent);
+  background: color-mix(in srgb, var(--glow) 8%, var(--surface));
+  box-shadow: inset 0 0 22px color-mix(in srgb, var(--glow) 30%, transparent);
 }
-.expense-group .expense-item:has(:focus-visible)::before,
-.expense-group .expense-item:has(:focus-visible)::after {
+.glow:has(:focus-visible)::before,
+.glow:has(:focus-visible)::after {
   opacity: 1;
 }
-/* No toque não há mouse: sem isto, a última linha tocada ficaria acesa. */
+/* No toque não há mouse: sem isto, o último item tocado ficaria aceso. */
 @media (hover: hover) {
-  .expense-group .expense-item:hover::before,
-  .expense-group .expense-item:hover::after {
+  .glow:hover::before,
+  .glow:hover::after {
     opacity: 1;
   }
+}
+.expense-item.glow {
+  --glow: var(--recurrence-color);
+}
+.goal-list .glow,
+.goal.glow {
+  --glow: var(--positive);
+}
+.goal.glow {
+  --glow-y: 0.6rem;
+}
+/* Cobre também a borda do cartão. */
+.budget-part.glow {
+  --glow: var(--part);
+  --glow-x: 1px;
+  --glow-y: 1px;
 }
 
 .bar-track {

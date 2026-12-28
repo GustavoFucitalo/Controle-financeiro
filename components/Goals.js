@@ -71,7 +71,7 @@ function GoalItem({ goal }) {
     );
   }
   return (
-    <li>
+    <li className="glow">
       <GoalProgress goal={goal} />
       <button
         type="button"

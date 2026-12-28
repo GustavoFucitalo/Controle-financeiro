@@ -2,11 +2,11 @@ import { goalPercent } from "@/models/goal-kinds.js";
 import { formatBRL } from "@/models/money.js";
 import { GoalIcon } from "./Icon.js";
 
-/** Nome, valores e barra de uma meta. */
-export default function GoalProgress({ goal }) {
+/** Nome, valores e barra de uma meta. `glow`: acende sob o mouse. */
+export default function GoalProgress({ goal, glow = false }) {
   const percent = goalPercent(goal);
   return (
-    <div className="goal">
+    <div className={glow ? "goal glow" : "goal"}>
       <GoalIcon kind={goal.kind} />
       <div className="goal-body">
         <strong>{goal.name}</strong>
