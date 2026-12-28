@@ -1,33 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { compactBRL, labelIndexes, niceMax } from "@/lib/chart.js";
 import { formatBRL } from "@/models/money.js";
-
-const compactBRL = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
-/** Topo "redondo" do eixo Y (1, 2, 2,5 ou 5 × 10^n), sempre acima do máximo. */
-function niceMax(cents) {
-  if (cents <= 0) return 100_00;
-  const magnitude = 10 ** Math.floor(Math.log10(cents));
-  const step = [1, 2, 2.5, 5, 10].find((s) => s * magnitude >= cents);
-  return step * magnitude;
-}
-
-/** Até `max` rótulos no eixo X, sempre incluindo o primeiro e o último. */
-function labelIndexes(length, max = 6) {
-  if (length <= max) return [...Array(length).keys()];
-  const step = Math.ceil((length - 1) / (max - 1));
-  const indexes = [];
-  for (let i = 0; i < length - 1; i += step) indexes.push(i);
-  if (length - 1 - indexes.at(-1) < step / 2) indexes.pop();
-  indexes.push(length - 1);
-  return indexes;
-}
 
 /** Variação dos fixos e parcelas entre o início e o fim do período. */
 function Variation({ trend }) {

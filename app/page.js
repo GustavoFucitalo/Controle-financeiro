@@ -1,11 +1,12 @@
 import Link from "next/link";
+import Logo from "@/components/Logo.js";
 
 // Estática: o redirecionamento de quem já está logado é feito em proxy.js.
 export default function Home() {
   return (
     <main className="landing">
       <div className="landing-inner">
-        <span className="logo">💰 Controle Financeiro</span>
+        <Logo />
         <h1>Saiba para onde vai o seu dinheiro e comece a fazê-lo render.</h1>
         <p className="lead">
           Cadastre seu salário e quantos gastos quiser. Mostramos se o seu

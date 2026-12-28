@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api.js";
+import Logo from "./Logo.js";
 
 export default function AuthForm({ mode }) {
   const router = useRouter();
@@ -32,6 +33,7 @@ export default function AuthForm({ mode }) {
 
   return (
     <form className="card auth-card" onSubmit={handleSubmit}>
+      <Logo />
       <h1>{isSignup ? "Criar conta" : "Entrar"}</h1>
       <p className="muted">
         {isSignup

@@ -3,17 +3,17 @@ import "./globals.css";
 
 export const metadata = {
   title: {
-    default: "Controle Financeiro",
-    template: "%s · Controle Financeiro",
+    default: "Fucítalo Finance",
+    template: "%s · Fucítalo Finance",
   },
   description:
     "Organize seu salário, seus gastos e comece a investir com segurança.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  icons: { icon: "/icons/logo.svg", apple: "/icons/icon-192.png" },
 };
 
 export const viewport = {
-  themeColor: "#0f766e",
+  themeColor: "#070a11",
 };
 
 export default function RootLayout({ children }) {

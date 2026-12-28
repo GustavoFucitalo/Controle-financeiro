@@ -1,19 +1,18 @@
 import BudgetSplit from "@/components/BudgetSplit.js";
 import { formatMonthBR } from "@/models/dates.js";
-import { formatBRL } from "@/models/money.js";
 
 /** Quantas sugestões aparecem sem precisar abrir. */
 const SHOWN_SUGGESTIONS = 2;
 
 /** Compara os gastos do mês com a divisão da renda e sugere o que fazer. */
 export default function BudgetPlan({ analysis }) {
-  const { incomeCents, targets, percents, byCategory, suggestions } = analysis;
+  const { incomeCents, targets, percents, suggestions } = analysis;
   if (incomeCents <= 0) {
     return (
       <section className="card">
         <h2>Para onde vai sua renda</h2>
         <p className="muted">
-          Informe sua renda no Resumo para comparar com seus gastos.
+          Informe sua renda em Transações para comparar com seus gastos.
         </p>
       </section>
     );
@@ -55,12 +54,6 @@ export default function BudgetPlan({ analysis }) {
             <Suggestions items={suggestions.slice(SHOWN_SUGGESTIONS)} />
           </details>
         )}
-        {byCategory.length > 0 && (
-          <details className="disclosure">
-            <summary className="btn ghost small">Gastos por categoria</summary>
-            <CategoryTable categories={byCategory} />
-          </details>
-        )}
         <details className="disclosure">
           <summary className="btn ghost small">Divisão da renda</summary>
           <BudgetSplit budget={targets} incomeCents={incomeCents} />
@@ -80,35 +73,6 @@ function Suggestions({ items }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function CategoryTable({ categories }) {
-  return (
-    <div className="table-scroll">
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Categoria</th>
-            <th>Valor</th>
-            <th>% da renda</th>
-            <th>Referência</th>
-          </tr>
-        </thead>
-        <tbody>
-          {categories.map((c) => (
-            <tr key={c.key}>
-              <td>{c.label}</td>
-              <td>{formatBRL(c.amountCents)}</td>
-              <td>{c.percent.toFixed(1).replace(".", ",")}%</td>
-              <td className={c.excessCents > 0 ? "negative" : "muted"}>
-                {c.excessCents > 0 ? "acima de" : "até"} {c.limitPercent}%
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 

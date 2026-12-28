@@ -1,10 +1,11 @@
-# 💰 Controle Financeiro
+# Fucítalo Finance
 
 App web de controle financeiro pessoal, instalável no Windows 10/11 como aplicativo (PWA).
 
 - Cadastro e login de usuários (senha com hash bcrypt, sessão em cookie `httpOnly`)
 - Renda mensal fixa e rendas temporárias (ex.: um auxílio por 4 meses)
 - Projeção dos próximos 12 meses
+- Metas, com quanto já foi juntado
 - Gastos ilimitados, com categoria e tipo (**necessidade** ou **desejo**), editáveis
 - Cálculo da sobra (renda − gastos)
 - Diagnóstico de saúde financeira pela regra **50/30/20** e limites por categoria

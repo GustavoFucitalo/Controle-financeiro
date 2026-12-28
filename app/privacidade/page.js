@@ -30,6 +30,10 @@ export default function PrivacidadePage() {
             apagados na hora.
           </li>
           <li>
+            Suas metas: nome, tipo, valor e quanto você já juntou. As excluídas
+            são apagadas na hora.
+          </li>
+          <li>
             Um cookie que mantém você conectado por até 30 dias. É o único que
             usamos.
           </li>
@@ -50,14 +54,15 @@ export default function PrivacidadePage() {
         <h2>Quem consegue ver</h2>
         <p>
           Outros usuários não têm acesso aos seus dados. Quem administra o app e
-          o banco de dados consegue, tecnicamente, ler a renda e os gastos
-          guardados. As empresas que hospedam o site e o banco processam esses
-          dados para o app funcionar e podem registrar acessos, como o seu IP.
+          o banco de dados consegue, tecnicamente, ler a renda, as metas e os
+          gastos guardados. As empresas que hospedam o site e o banco processam
+          esses dados para o app funcionar e podem registrar acessos, como o seu
+          IP.
         </p>
 
         <h2>Suas escolhas</h2>
         <p>
-          Em <Link href="/conta">Minha conta</Link> você pode:
+          Em <Link href="/conta">Configurações</Link> você pode:
         </p>
         <ul>
           <li>corrigir seu nome e e-mail;</li>

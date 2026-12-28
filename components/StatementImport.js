@@ -90,7 +90,7 @@ export default function StatementImport() {
         `${imported} ${imported === 1 ? "gasto importado" : "gastos importados"} da fatura de ${formatMonthBR(month)}.`,
       );
       // Mostra os avulsos do mês da fatura, que pode não ser o atual.
-      router.push(`/painel?aba=gastos&mes=${month}`, { scroll: false });
+      router.push(`/painel/transacoes?mes=${month}`, { scroll: false });
       router.refresh();
     });
 

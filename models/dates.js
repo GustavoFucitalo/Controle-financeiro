@@ -87,6 +87,12 @@ export function shiftDate(isoDate, delta) {
   return sameDay < lastDay ? sameDay : lastDay;
 }
 
+/** Soma `delta` dias: "2026-12-31" + 1 → "2027-01-01". */
+export function shiftDay(isoDate, delta) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
+}
+
 /** Último dia do mês: "2026-02" → "2026-02-28". */
 export function lastDayOfMonth(month) {
   const [y, m] = month.split("-").map(Number);

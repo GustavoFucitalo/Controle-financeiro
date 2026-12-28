@@ -1,264 +1,115 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import BudgetPlan from "@/components/BudgetPlan.js";
-import ExpenseForm from "@/components/ExpenseForm.js";
-import ExpenseGroup from "@/components/ExpenseGroup.js";
-import ExpenseList from "@/components/ExpenseList.js";
-import ExtraIncomes from "@/components/ExtraIncomes.js";
-import IncomeForm from "@/components/IncomeForm.js";
-import Investments, { InvestmentsLoading } from "@/components/Investments.js";
-import Overview from "@/components/Overview.js";
-import PanelTabs, { PANEL_TABS } from "@/components/PanelTabs.js";
-import Projection from "@/components/Projection.js";
-import StatementImport from "@/components/StatementImport.js";
-import SpendingTrend from "@/components/SpendingTrend.js";
-import Topbar from "@/components/Topbar.js";
-import { analyzeFinances, pickDiagnosis } from "@/models/analysis.js";
-import { getCurrentUser } from "@/models/authentication.js";
-import { budgetFromUser } from "@/models/budget.js";
-import expense from "@/models/expense.js";
-import extraIncome from "@/models/extra-income.js";
-import { forecastMonth } from "@/models/forecast.js";
-import {
-  formatMonthBR,
-  isValidMonth,
-  monthOf,
-  shiftMonth,
-  toLocalISODate,
-} from "@/models/dates.js";
-import { centsToInput, formatBRL } from "@/models/money.js";
-import { incomeInMonth, projectMonths } from "@/models/projection.js";
-import { buildSpendingTrends } from "@/models/trend.js";
+import AppShell from "@/components/AppShell.js";
+import CategoryDonut from "@/components/CategoryDonut.js";
+import FlowChart from "@/components/FlowChart.js";
+import GoalProgress from "@/components/GoalProgress.js";
+import Icon from "@/components/Icon.js";
+import RecentExpenses from "@/components/RecentExpenses.js";
+import StatCard from "@/components/StatCard.js";
+import StatusCard from "@/components/StatusCard.js";
+import { formatBRL } from "@/models/money.js";
+import { changePercent } from "@/models/monthly.js";
+import { loadPanel } from "./load.js";
 
-export const metadata = { title: "Painel" };
+export const metadata = { title: "Início" };
 
-export default async function PainelPage({ searchParams }) {
-  const user = await getCurrentUser();
-  // O parâmetro faz o proxy apagar o cookie inválido (evita loop /login ↔ /painel).
-  if (!user) redirect("/login?sessao=expirada");
+/** Quantas metas aparecem no Início. */
+const SHOWN_GOALS = 2;
 
-  // `?mes=AAAA-MM` só escolhe de qual mês a lista mostra os gastos avulsos. Vai
-  // até o próximo mês, por causa da fatura do cartão que ainda vai vencer.
-  const today = toLocalISODate();
-  const currentMonth = monthOf(today);
-  const nextMonth = shiftMonth(currentMonth, 1);
-  const { mes, aba } = await searchParams;
-  const tab = PANEL_TABS.some(({ key }) => key === aba) ? aba : "resumo";
-  const chosenMonth = isValidMonth(mes) && mes <= nextMonth ? mes : null;
-
-  const [
-    expenses,
-    nextMonthExpenses,
-    pastExpenses,
-    upcoming,
-    history,
-    activeExpenses,
-    extraIncomes,
-  ] = await Promise.all([
-    expense.listByUser(user.id, { month: currentMonth }),
-    expense.listByUser(user.id, { month: nextMonth }),
-    chosenMonth && chosenMonth < currentMonth
-      ? expense.listByUser(user.id, { month: chosenMonth })
-      : null,
-    expense.listUpcomingByUser(user.id),
-    expense.listHistoryByUser(user.id),
-    expense.listActiveByUser(user.id),
-    extraIncome.listByUser(user.id),
-  ]);
-
-  const targets = budgetFromUser(user);
-  const baseCents = user.monthly_income_cents;
-  const analyzeMonth = (month, monthExpenses) => {
-    const incomeCents = incomeInMonth({ baseCents, extraIncomes, month });
-    return {
-      month,
-      forecast: forecastMonth({ incomeCents, expenses: monthExpenses }),
-      ...analyzeFinances({ incomeCents, expenses: monthExpenses, targets }),
-    };
-  };
-  // Um único mês vale para o resumo, o orçamento e os investimentos.
-  const analysis = pickDiagnosis(
-    analyzeMonth(currentMonth, expenses),
-    analyzeMonth(nextMonth, nextMonthExpenses),
-  );
-  const projection = projectMonths({
-    baseCents,
-    extraIncomes,
-    expenses: activeExpenses,
-    currentMonth,
-  });
-
-  // Sem mês escolhido, os avulsos são os do mês do resumo.
-  const shownMonth = chosenMonth ?? analysis.month;
-  const shownExpenses =
-    pastExpenses ?? (shownMonth === nextMonth ? nextMonthExpenses : expenses);
-  const fixedExpenses = expenses.filter((e) => e.recurrence === "mensal");
-  const installmentExpenses = expenses.filter(
-    (e) => e.recurrence === "parcelado",
-  );
-  const oneOffExpenses = shownExpenses.filter((e) => e.recurrence === "avulso");
-  const monthHref = (month) => `/painel?aba=gastos&mes=${month}`;
+export default async function InicioPage({ searchParams }) {
+  const panel = await loadPanel(searchParams);
+  const { analysis, previous, series, goals, currentMonth } = panel;
+  const values = (key) => series.slice(0, 6).map((p) => p[key]);
 
   return (
-    <div className="app">
-      <Topbar user={user} />
+    <AppShell
+      title={`Olá, ${panel.user.name.split(" ")[0]}!`}
+      subtitle={
+        analysis.month > currentMonth
+          ? "Esta é a previsão do próximo mês. Novas compras diminuem o saldo."
+          : "Aqui está um resumo das suas finanças."
+      }
+      panel={panel}
+    >
+      <div className="stats">
+        <StatCard
+          tone="green"
+          icon="wallet"
+          label="Saldo do mês"
+          value={formatBRL(analysis.balanceCents)}
+          negative={analysis.balanceCents < 0}
+          change={balanceChange(analysis, previous)}
+          values={values("balanceCents")}
+        />
+        <StatCard
+          tone="red"
+          icon="down"
+          label="Total de despesas"
+          value={formatBRL(analysis.totalCents)}
+          change={percentChange(analysis.totalCents, previous.totalCents, {
+            upIsGood: false,
+          })}
+          values={values("totalCents")}
+        />
+        <StatCard
+          tone="blue"
+          icon="up"
+          label="Total de receitas"
+          value={formatBRL(analysis.incomeCents)}
+          change={percentChange(analysis.incomeCents, previous.incomeCents, {
+            upIsGood: true,
+          })}
+          values={values("incomeCents")}
+        />
+      </div>
 
-      <PanelTabs current={tab} />
+      <div className="home-charts">
+        <FlowChart series={series} month={analysis.month} />
+        <CategoryDonut analysis={analysis} />
+      </div>
 
-      <main className="dashboard">
-        {tab === "resumo" && (
-          <>
-            <Overview
-              analysis={analysis}
-              isForecast={analysis.month === nextMonth}
-              incomeEditor={
-                <>
-                  <IncomeForm
-                    initialValue={baseCents ? centsToInput(baseCents) : ""}
-                  />
-                  <ExtraIncomes
-                    extraIncomes={extraIncomes}
-                    defaultMonth={currentMonth}
-                  />
-                </>
-              }
-            />
-
-            <Projection projection={projection} />
-
-            <SpendingTrend trends={buildSpendingTrends(history)} />
-          </>
-        )}
-
-        {tab === "gastos" && (
-          <section className="card">
-            <h2>Seus gastos</h2>
-            <div className="expense-actions">
-              <details className="disclosure">
-                <summary className="btn primary">Adicionar gasto</summary>
-                <ExpenseForm today={today} shownMonth={shownMonth} />
-              </details>
-              <StatementImport />
-            </div>
-
-            <ExpenseGroup
-              recurrence="mensal"
-              title="Fixos"
-              summary={`${formatBRL(sumCents(fixedExpenses))} por mês`}
-            >
-              <ExpenseList
-                expenses={fixedExpenses}
-                today={today}
-                emptyText="Nenhum gasto fixo ainda. Cadastre aluguel, contas e assinaturas como “Fixo (todo mês)”."
-              />
-            </ExpenseGroup>
-
-            <ExpenseGroup
-              recurrence="parcelado"
-              title="Parcelados"
-              summary={installmentSummary(installmentExpenses, upcoming)}
-            >
-              <ExpenseList
-                expenses={[...installmentExpenses, ...upcoming]}
-                today={today}
-                emptyText="Nenhuma parcela neste mês. Cadastre compras parceladas e dívidas como “Parcelado”."
-              />
-            </ExpenseGroup>
-
-            <ExpenseGroup
-              recurrence="avulso"
-              title="Avulsos"
-              summary={formatBRL(sumCents(oneOffExpenses))}
-              controls={
-                <nav className="month-nav" aria-label="Mês dos gastos avulsos">
-                  <Link
-                    className="btn ghost small"
-                    href={monthHref(shiftMonth(shownMonth, -1))}
-                    scroll={false}
-                    aria-label="Mês anterior"
-                  >
-                    ‹
-                  </Link>
-                  <span className="month-name">
-                    {formatMonthBR(shownMonth)}
-                  </span>
-                  {shownMonth < nextMonth ? (
-                    <Link
-                      className="btn ghost small"
-                      href={monthHref(shiftMonth(shownMonth, 1))}
-                      scroll={false}
-                      aria-label="Próximo mês"
-                    >
-                      ›
-                    </Link>
-                  ) : (
-                    <span
-                      className="btn ghost small disabled"
-                      aria-hidden="true"
-                    >
-                      ›
-                    </span>
-                  )}
-                </nav>
-              }
-            >
-              <ExpenseList
-                expenses={oneOffExpenses}
-                today={today}
-                emptyText={`Nenhum gasto avulso em ${formatMonthBR(shownMonth)}.`}
-              />
-            </ExpenseGroup>
-          </section>
-        )}
-
-        {tab === "planejar" && (
-          <>
-            <BudgetPlan analysis={analysis} />
-
-            <section className="card">
-              <h2>Guardar e investir</h2>
-              <p className="muted">
-                Opções de baixo risco, com as taxas de hoje e uma simulação de
-                12 meses.
-              </p>
-              <details className="disclosure more">
-                <summary className="btn ghost">Ver taxas e sugestões</summary>
-                {/* As taxas vêm de outro serviço: o resto da página não espera. */}
-                <Suspense fallback={<InvestmentsLoading />}>
-                  <Investments
-                    analysis={analysis}
-                    monthLabel={formatMonthBR(analysis.month)}
-                  />
-                </Suspense>
-              </details>
-            </section>
-          </>
-        )}
-      </main>
-    </div>
+      <div className="home-bottom">
+        <section className="card">
+          <div className="card-head">
+            <h2>
+              <Icon name="target" />
+              Suas metas
+            </h2>
+            <Link className="more-link" href="/painel/metas">
+              {goals.length > 0 ? "Ver todas →" : "Criar meta →"}
+            </Link>
+          </div>
+          {goals.length === 0 && (
+            <p className="muted">
+              Dê um nome ao que você quer juntar e acompanhe por aqui.
+            </p>
+          )}
+          <div className="goal-stack">
+            {goals.slice(0, SHOWN_GOALS).map((g) => (
+              <GoalProgress key={g.id} goal={g} />
+            ))}
+          </div>
+        </section>
+        <RecentExpenses expenses={panel.active} today={panel.today} />
+        <StatusCard analysis={analysis} projection={panel.projection} />
+      </div>
+    </AppShell>
   );
 }
 
-/** Resumo do grupo de parcelados: os deste mês e os que ainda vão começar. */
-function installmentSummary(current, upcoming) {
-  const parts = [];
-  if (current.length > 0 || upcoming.length === 0) {
-    parts.push(`${formatBRL(sumCents(current))} por mês`);
-  }
-  if (upcoming.length > 0) {
-    // `upcoming` vem em ordem de data. O total por mês só vale se todos
-    // começarem juntos.
-    const firstMonth = monthOf(upcoming[0].spent_on);
-    const startTogether = monthOf(upcoming.at(-1).spent_on) === firstMonth;
-    parts.push(
-      startTogether
-        ? `${formatBRL(sumCents(upcoming))} por mês a partir de ${formatMonthBR(firstMonth)}`
-        : `${upcoming.length} a começar, o primeiro em ${formatMonthBR(firstMonth)}`,
-    );
-  }
-  return parts.join(" · ");
+function percentChange(current, previous, { upIsGood }) {
+  const percent = changePercent(current, previous);
+  if (!percent) return null;
+  const up = percent > 0;
+  const text = Math.abs(percent).toLocaleString("pt-BR", {
+    maximumFractionDigits: 1,
+  });
+  return { up, good: up === upIsGood, text: `${text}%` };
 }
 
-const sumCents = (expenses) =>
-  expenses.reduce((sum, e) => sum + e.amount_cents, 0);
+/** Em reais: o saldo pode ser negativo, e aí a porcentagem não diz nada. */
+function balanceChange(current, previous) {
+  const diff = current.balanceCents - previous.balanceCents;
+  if (diff === 0 || previous.totalCents === 0) return null;
+  return { up: diff > 0, good: diff > 0, text: formatBRL(Math.abs(diff)) };
+}
