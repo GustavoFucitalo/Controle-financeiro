@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AppShell from "@/components/AppShell.js";
+import CardBill from "@/components/CardBill.js";
 import CategoryDonut from "@/components/CategoryDonut.js";
 import FlowChart from "@/components/FlowChart.js";
 import GoalProgress from "@/components/GoalProgress.js";
@@ -7,6 +8,7 @@ import Icon from "@/components/Icon.js";
 import RecentExpenses from "@/components/RecentExpenses.js";
 import StatCard from "@/components/StatCard.js";
 import StatusCard from "@/components/StatusCard.js";
+import { buildCardBill } from "@/models/card-bill.js";
 import { formatBRL } from "@/models/money.js";
 import { changePercent } from "@/models/monthly.js";
 import { loadPanel } from "./load.js";
@@ -19,6 +21,7 @@ const SHOWN_GOALS = 2;
 export default async function InicioPage({ searchParams }) {
   const panel = await loadPanel(searchParams);
   const { analysis, previous, series, goals, currentMonth } = panel;
+  const bill = buildCardBill({ expenses: panel.active, analysis });
 
   return (
     <AppShell
@@ -58,6 +61,8 @@ export default async function InicioPage({ searchParams }) {
           })}
         />
       </div>
+
+      {bill && <CardBill bill={bill} />}
 
       <div className="home-charts">
         <FlowChart series={series} month={analysis.month} />

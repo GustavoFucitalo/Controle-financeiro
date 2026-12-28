@@ -18,7 +18,7 @@ const COLUMNS = [
   ["Recorrência", (e) => RECURRENCE_LABELS[e.recurrence]],
   ["Parcelas", (e) => e.installments ?? ""],
   ["Data", (e) => date(e.spent_on)],
-  ["Vencimento da fatura", (e) => date(e.billed_on)],
+  ["Vencimento da fatura", (e) => date(e.card_due_on ?? e.billed_on)],
   ["Excluído em", (e) => date(e.ended_on)],
   [
     "Valores anteriores",

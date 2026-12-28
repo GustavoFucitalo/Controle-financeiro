@@ -91,6 +91,7 @@ describe("importItems", () => {
         category: "lazer",
         spent_on: "2026-12-14",
         billed_on: null,
+        card_due_on: "2027-01-09",
       }),
       expect.objectContaining({ description: "Uber" }),
       expect.objectContaining({ description: "Uber" }),
@@ -103,6 +104,49 @@ describe("importItems", () => {
         spent_on: "2026-12-09",
       }),
     ]);
+  });
+
+  it("guarda a fatura só dos avulsos, e a limpa se virar fixo", async () => {
+    await importAll();
+    const saved = await expense.listActiveByUser(userId);
+    const [oneOff] = saved.filter((e) => e.recurrence === "avulso");
+    const [parcel] = saved.filter((e) => e.recurrence === "parcelado");
+    expect(parcel.card_due_on).toBeNull();
+    // Editar outra coisa não perde o vencimento.
+    expect(
+      await expense.update(userId, oneOff.id, {
+        category: "outros",
+        recurrence: "avulso",
+      }),
+    ).toMatchObject({ card_due_on: "2027-01-09" });
+    expect(
+      await expense.update(userId, oneOff.id, { recurrence: "mensal" }),
+    ).toMatchObject({ card_due_on: null });
+  });
+
+  it("aceita um vencimento que combina com a compra, e só em avulsos", async () => {
+    await importAll();
+    const saved = await expense.listActiveByUser(userId);
+    const [oneOff] = saved.filter((e) => e.recurrence === "avulso");
+    const [parcel] = saved.filter((e) => e.recurrence === "parcelado");
+    const set = (id, card_due_on) =>
+      expense.update(userId, id, { card_due_on });
+
+    expect(await set(oneOff.id, null)).toMatchObject({ card_due_on: null });
+    expect(await set(oneOff.id, "2027-01-09")).toMatchObject({
+      card_due_on: "2027-01-09",
+      billed_on: null,
+    });
+    for (const [id, date] of [
+      [oneOff.id, "2026-12-01"],
+      [oneOff.id, "2027-06-09"],
+      [oneOff.id, "2027-02-30"],
+      [parcel.id, "2027-01-09"],
+    ]) {
+      await expect(set(id, date)).rejects.toMatchObject({
+        name: "ValidationError",
+      });
+    }
   });
 
   it("mostra o mês da fatura quando só há parcelas", async () => {

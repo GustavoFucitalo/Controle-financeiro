@@ -72,6 +72,7 @@ async function importItems(userId, input = {}) {
       recurrence,
       installments: item.installments ?? undefined,
       spent_on: item.spent_on,
+      card_due_on: recurrence === "avulso" ? due_date : undefined,
       import_key: item.key,
     });
   }
