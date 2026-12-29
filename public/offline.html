@@ -5,8 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sem conexão · Fucítalo Finance</title>
     <style>
+      @font-face {
+        font-family: "Chakra Petch";
+        font-weight: 400;
+        src: url("/fonts/chakra-petch-400.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Chakra Petch";
+        font-weight: 500;
+        src: url("/fonts/chakra-petch-500.woff2") format("woff2");
+      }
       body {
-        font-family: "Cascadia Mono", Consolas, Menlo, monospace;
+        font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
         display: grid;
         place-items: center;
         min-height: 100vh;
@@ -14,6 +24,14 @@
         background: #080707;
         color: #ece7e3;
         text-align: center;
+      }
+      h1,
+      button {
+        font-weight: 500;
+      }
+      button {
+        font-family: inherit;
+        font-size: 1rem;
       }
     </style>
   </head>
