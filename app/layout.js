@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import Bubble from "@/components/Bubble.js";
 import PwaSetup from "@/components/PwaSetup.js";
 import { MENU_SCRIPT } from "@/lib/menu.js";
 import "./globals.css";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         {children}
+        <Bubble />
         <div className="install-slot">
           <PwaSetup />
         </div>

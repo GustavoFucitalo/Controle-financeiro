@@ -14,6 +14,7 @@ import {
 } from "@/models/installments.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
 import DateField from "./DateField.js";
+import DeleteButton from "./DeleteButton.js";
 import { CategoryIcon } from "./Icon.js";
 
 /** `month`: o mês mostrado, para dizer em que parcela cada compra está. */
@@ -110,13 +111,10 @@ function ExpenseItem({ expense, today, month }) {
     );
   };
 
-  const remove = () => {
-    const ok = confirm(`Excluir "${expense.description}"?\n\n${removalText()}`);
-    if (!ok) return;
+  const remove = () =>
     run(() =>
       apiRequest(`/api/v1/expenses/${expense.id}`, { method: "DELETE" }),
     );
-  };
 
   if (editing) {
     return (
@@ -202,14 +200,12 @@ function ExpenseItem({ expense, today, month }) {
             >
               Cancelar
             </button>
-            <button
-              type="button"
-              className="btn danger small"
-              onClick={remove}
+            <DeleteButton
+              question={`Excluir “${expense.description}”?`}
+              detail={removalText()}
               disabled={pending}
-            >
-              Excluir
-            </button>
+              onConfirm={remove}
+            />
           </div>
           {error && (
             <p className="error span-all" role="alert">

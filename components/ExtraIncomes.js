@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/api.js";
 import { formatMonthBR } from "@/models/dates.js";
 import { centsToInput, formatBRL } from "@/models/money.js";
 import DateField from "./DateField.js";
+import DeleteButton from "./DeleteButton.js";
 
 const PATH = "/api/v1/extra-incomes";
 
@@ -128,11 +129,6 @@ function ExtraIncomeForm({
     event.preventDefault();
     send({ method, body: form });
   };
-  const remove = () => {
-    if (confirm(`Excluir a renda temporária "${initial.description}"?`)) {
-      send({ method: "DELETE" });
-    }
-  };
   const field = (name) => ({
     value: form[name],
     onChange: (e) => setForm({ ...form, [name]: e.target.value }),
@@ -187,14 +183,12 @@ function ExtraIncomeForm({
             >
               Cancelar
             </button>
-            <button
-              type="button"
-              className="btn danger small"
-              onClick={remove}
+            <DeleteButton
+              question={`Excluir “${initial.description}”?`}
+              detail="A renda deixa de contar em todos os meses dela."
               disabled={pending}
-            >
-              Excluir
-            </button>
+              onConfirm={() => send({ method: "DELETE" })}
+            />
           </>
         )}
       </div>

@@ -41,9 +41,8 @@ export default function CategoryDonut({ analysis, showAmounts = false }) {
                   style={{ stroke: s.color }}
                   strokeDasharray={`${slices.length > 1 ? Math.max(s.percent - GAP, 0.3) : 100} 100`}
                   strokeDashoffset={-offsets[i]}
-                >
-                  <title>{`${s.label}: ${formatBRL(s.cents)}`}</title>
-                </circle>
+                  data-tip={`${s.label}: ${formatBRL(s.cents)}`}
+                />
               ))}
             </svg>
             <div className="donut-center">
