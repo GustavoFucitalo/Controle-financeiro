@@ -2567,9 +2567,213 @@ h2,
 }
 
 /* Listas de escolha do navegador, nas cores do app. */
+/* O que o navegador desenharia do jeito dele. */
+html {
+  accent-color: var(--primary);
+  scrollbar-color: #55403f transparent;
+  /* Ao rolar até um campo, ele para acima da barra de baixo do celular. */
+  scroll-padding-block: 1rem 6rem;
+}
+::selection {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+summary::marker {
+  color: var(--primary);
+}
+:where(a, button, summary, input):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+/* Preenchido pelo navegador: sem o fundo azul-claro dele. */
+input:autofill {
+  box-shadow: inset 0 0 0 99px var(--bg);
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+}
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+input[type="checkbox"]:hover {
+  border-color: var(--primary);
+}
+input[type="checkbox"]:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 0.35rem;
+  height: 0.65rem;
+  margin-top: -0.15rem;
+  border: solid var(--on-primary);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+input[type="file"] {
+  color: var(--muted);
+}
+input::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.25rem 0.65rem;
+  font: inherit;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+input::file-selector-button:hover {
+  border-color: var(--primary);
+}
+
+/* Listas de opções. Onde o navegador ainda não deixa desenhar a lista, ela
+   continua sendo a dele, só com as cores do app. */
 option {
   background: var(--raised);
   color: var(--text);
+}
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+  }
+  select::picker-icon {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    margin: -0.25rem 0.2rem 0 auto;
+    border: solid var(--muted);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+  select:hover::picker-icon,
+  select:open::picker-icon {
+    border-color: var(--primary);
+  }
+  select:open::picker-icon {
+    margin-top: 0.25rem;
+    rotate: 225deg;
+  }
+  ::picker(select) {
+    min-width: anchor-size(self-inline);
+    max-width: calc(100vw - 1rem);
+    box-sizing: border-box;
+    margin: 0.3rem 0;
+    padding: 0.35rem;
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--primary);
+    border-radius: var(--radius);
+    box-shadow:
+      0 12px 32px rgb(0 0 0 / 0.6),
+      0 0 24px color-mix(in srgb, var(--primary) 14%, transparent);
+    scrollbar-width: thin;
+  }
+  option {
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  option:hover,
+  option:focus-visible {
+    background: color-mix(in srgb, var(--primary) 18%, var(--raised));
+    outline: 0;
+  }
+  option:checked {
+    color: var(--primary-hover);
+    font-weight: 500;
+  }
+  option::checkmark {
+    content: "";
+    order: 1;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-left: auto;
+    background: var(--primary);
+  }
+  .month-picker select {
+    min-width: 13rem;
+  }
+  .expense-form select,
+  .goal-form select,
+  .statement-items select {
+    width: 100%;
+  }
+}
+
+/* Avisos de campo e dicas (components/Bubble.js) */
+.bubble {
+  position: fixed;
+  inset: auto;
+  max-width: min(20rem, calc(100vw - 1rem));
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+.bubble.error {
+  border-left-color: var(--negative);
+}
+
+/* Confirmação antes de excluir (components/DeleteButton.js) */
+.confirm {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow:
+    0 24px 60px rgb(0 0 0 / 0.7),
+    0 0 40px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.confirm::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+.confirm-body {
+  padding: 1.35rem;
+}
+.confirm h3 {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+.confirm .actions {
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+.logout-error {
+  padding: 0 0.75rem;
 }
 
 /* Campo de data e calendário */

@@ -46,6 +46,7 @@ export default function Sidebar({ userName }) {
   const month = useSearchParams().get("mes");
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const { ref: userMenuRef, close: closeUserMenu } = useDropdown();
   const collapsed = useSyncExternalStore(
     subscribeToMenu,
@@ -56,11 +57,12 @@ export default function Sidebar({ userName }) {
   const hint = (label) => (collapsed ? label : undefined);
 
   async function logout() {
+    setLogoutError("");
     try {
       await apiRequest("/api/v1/sessions", { method: "DELETE" });
     } catch (err) {
       // Sem resposta do servidor, a sessão continua aberta: é preciso avisar.
-      alert(`Você ainda não saiu. ${err.message}`);
+      setLogoutError(`Você ainda não saiu. ${err.message}`);
       return;
     }
     router.replace("/login");
@@ -77,7 +79,7 @@ export default function Sidebar({ userName }) {
           : href
       }
       className="nav-item"
-      title={hint(label)}
+      data-tip={hint(label)}
       aria-current={pathname === href ? "page" : undefined}
       onClick={() => {
         setOpen(false);
@@ -89,10 +91,17 @@ export default function Sidebar({ userName }) {
     </Link>
   );
   const logoutButton = (
-    <button type="button" className="nav-item" onClick={logout}>
-      <Icon name="logout" />
-      <span className="nav-label">Sair</span>
-    </button>
+    <>
+      <button type="button" className="nav-item" onClick={logout}>
+        <Icon name="logout" />
+        <span className="nav-label">Sair</span>
+      </button>
+      {logoutError && (
+        <p className="error logout-error" role="alert">
+          {logoutError}
+        </p>
+      )}
+    </>
   );
   const extras = [...PAGES.filter((p) => !p.main), SETTINGS];
 
@@ -104,7 +113,7 @@ export default function Sidebar({ userName }) {
         <details className="user-menu" ref={userMenuRef}>
           <summary
             className={`nav-item ${pathname === SETTINGS.href ? "current" : ""}`}
-            title={hint(userName)}
+            data-tip={hint(userName)}
           >
             <Icon name="user" />
             <span className="visually-hidden">Conta de </span>
@@ -119,7 +128,7 @@ export default function Sidebar({ userName }) {
         <button
           type="button"
           className="nav-item menu-toggle"
-          title={hint("Abrir menu")}
+          data-tip={hint("Abrir menu")}
           onClick={() => setMenuCollapsed(!collapsed)}
         >
           <Icon name="panel" />

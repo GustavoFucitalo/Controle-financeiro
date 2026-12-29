@@ -5,6 +5,7 @@ import { useState } from "react";
 import { apiRequest } from "@/lib/api.js";
 import { GOAL_KINDS } from "@/models/goal-kinds.js";
 import { centsToInput } from "@/models/money.js";
+import DeleteButton from "./DeleteButton.js";
 import GoalProgress from "./GoalProgress.js";
 
 const EMPTY = { name: "", kind: "reserva", target: "", saved: "0,00" };
@@ -108,10 +109,6 @@ function GoalForm({ initial, path, method, removable = false, onDone }) {
     event.preventDefault();
     send({ method, body: form });
   };
-  const remove = () => {
-    if (confirm(`Excluir a meta "${initial.name}"?`))
-      send({ method: "DELETE" });
-  };
   const field = (name) => ({
     value: form[name],
     onChange: (e) => setForm({ ...form, [name]: e.target.value }),
@@ -154,14 +151,12 @@ function GoalForm({ initial, path, method, removable = false, onDone }) {
           Cancelar
         </button>
         {removable && (
-          <button
-            type="button"
-            className="btn danger small"
-            onClick={remove}
+          <DeleteButton
+            question={`Excluir a meta “${initial.name}”?`}
+            detail="Só o acompanhamento é apagado. O dinheiro guardado não muda."
             disabled={pending}
-          >
-            Excluir
-          </button>
+            onConfirm={() => send({ method: "DELETE" })}
+          />
         )}
       </div>
       {error && (

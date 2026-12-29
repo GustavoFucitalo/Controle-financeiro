@@ -208,7 +208,7 @@ function Calendar({ label, type, value, range, boxRef, onPick, onClose }) {
           <button
             type="button"
             className="calendar-title"
-            title="Escolher o mês"
+            data-tip="Escolher o mês"
             onClick={() => {
               moveFocus.current = true;
               setGrid("months");

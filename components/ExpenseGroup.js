@@ -60,7 +60,7 @@ export default function ExpenseGroup({
             className="group-toggle"
             aria-expanded={!minimized}
             aria-controls={contentId}
-            title={minimized ? "Mostrar gastos" : "Minimizar"}
+            data-tip={minimized ? "Mostrar gastos" : "Minimizar"}
             onClick={() => saveMinimized(recurrence, !minimized)}
           >
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
